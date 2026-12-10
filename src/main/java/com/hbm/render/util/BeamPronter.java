@@ -180,10 +180,6 @@ public class BeamPronter {
 		GL11.glPopMatrix();
 	}
     private static void setColorWithAlpha(Tessellator tessellator, int color, float alpha) {
-        float red = ((color >> 16) & 0xFF) / 255.0f;
-        float green = ((color >> 8) & 0xFF) / 255.0f;
-        float blue = (color & 0xFF) / 255.0f;
-        
-        GL11.glColor4f(red, green, blue, alpha);
+        tessellator.setColorRGBA_I(color, (int) (alpha * 255F));
     }
 }
