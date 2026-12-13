@@ -21,7 +21,7 @@ dependencies {
     implementation('com.github.GTNewHorizons:Applied-Energistics-2-Unofficial:rv3-beta-1081-GTNH:dev') {
         transitive = false
     }
-    compileOnly("it.unimi.dsi:fastutil:8.5.18") // Needed by new AE2 version
+    devOnlyNonPublishable('it.unimi.dsi:fastutil:8.5.18') // Needed by AE2 at compile time and by ServerUtilities at runtime.
     implementation('com.github.GTNewHorizons:AE2FluidCraft-Rework:1.5.113-gtnh:dev') {
         transitive = false
     }
@@ -53,6 +53,9 @@ dependencies {
         transitive = false
     }
     runtimeOnlyNonPublishable('com.ntnewhorizons.podzol:Podzol:1.0.1:dev') {
+        transitive = false
+    }
+    runtimeOnlyNonPublishable('com.github.GTNewHorizons:ServerUtilities:2.5.12:dev') {
         transitive = false
     }
 }
