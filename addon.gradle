@@ -1,3 +1,7 @@
+import com.gtnewhorizons.gtnhgradle.tasks.RunHotswappableMinecraftTask
+import com.gtnewhorizons.retrofuturagradle.util.Distribution
+import org.gradle.api.artifacts.component.ModuleComponentIdentifier
+
 def mod_version = project.findProperty('mod_version') ?: '1.0.27'
 def mod_build_number = project.findProperty('mod_build_number') ?: ''
 
@@ -54,6 +58,17 @@ afterEvaluate {
             options.release.set(8)
             options.fork = false
         }
+    }
+
+    tasks.withType(RunHotswappableMinecraftTask).matching { it.side == Distribution.DEDICATED_SERVER }.configureEach {
+        // Remove Angelica on runServer25 so it doesn't crash.
+        def angelica = configurations.java17Dependencies.incoming.artifactView {
+            componentFilter { component ->
+                component instanceof ModuleComponentIdentifier &&
+                    component.group == 'com.github.GTNewHorizons' && component.module == 'Angelica'
+            }
+        }.files
+        classpath = classpath.minus(angelica)
     }
 }
 
