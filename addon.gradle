@@ -51,6 +51,7 @@ gradle.taskGraph.whenReady { graph ->
 }
 
 afterEvaluate {
+    // Java 25 compiler cus fast but actually target java 8
     tasks.withType(JavaCompile).configureEach {
         if (javaCompiler.get().metadata.languageVersion.asInt() != 8) {
             sourceCompatibility = '8'
@@ -59,9 +60,14 @@ afterEvaluate {
             options.fork = false
         }
     }
+    // Tell the IDE we compilling to java 8
+    eclipse.jdt {
+        sourceCompatibility = JavaVersion.VERSION_1_8
+        targetCompatibility = JavaVersion.VERSION_1_8
+    }
 
     tasks.withType(RunHotswappableMinecraftTask).matching { it.side == Distribution.DEDICATED_SERVER }.configureEach {
-        // Remove Angelica on runServer25 so it doesn't crash.
+        // Remove Angelica on runServer25 so it doesn't crash
         def angelica = configurations.java17Dependencies.incoming.artifactView {
             componentFilter { component ->
                 component instanceof ModuleComponentIdentifier &&
