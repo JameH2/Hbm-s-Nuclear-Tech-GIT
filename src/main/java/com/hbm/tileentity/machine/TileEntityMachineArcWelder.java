@@ -10,6 +10,9 @@ import com.hbm.util.RORFluidUtil;
 import com.hbm.handler.threading.PacketThreading;
 import com.hbm.inventory.RecipesCommon.AStack;
 import com.hbm.blocks.ModBlocks;
+import com.hbm.config.RadiationConfig;
+import com.hbm.util.ArmorRegistry;
+import com.hbm.util.ArmorRegistry.HazardClass;
 import com.hbm.inventory.UpgradeManagerNT;
 import com.hbm.inventory.container.ContainerMachineArcWelder;
 import com.hbm.inventory.fluid.Fluids;
@@ -24,6 +27,7 @@ import com.hbm.tileentity.*;
 import com.hbm.tileentity.TilePort.PortDef;
 import com.hbm.packet.toclient.AuxParticlePacketNT;
 import com.hbm.util.BobMathUtil;
+import com.hbm.util.Vec3NT;
 import com.hbm.util.fauxpointtwelve.BlockPos;
 import com.hbm.util.i18n.I18nUtil;
 
@@ -38,8 +42,12 @@ import net.minecraft.inventory.Container;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.potion.Potion;
+import net.minecraft.potion.PotionEffect;
 import net.minecraft.util.AxisAlignedBB;
 import net.minecraft.util.EnumChatFormatting;
+import net.minecraft.util.MovingObjectPosition;
+import net.minecraft.util.Vec3;
 import net.minecraft.world.World;
 import net.minecraftforge.common.util.ForgeDirection;
 
@@ -126,6 +134,10 @@ public class TileEntityMachineArcWelder extends TileEntityMachineBase implements
 						PacketThreading.createAllAroundThreadedPacket(new AuxParticlePacketNT(dPart, xCoord + 0.5 - dir.offsetX * 0.5, yCoord + 1.25, zCoord + 0.5 - dir.offsetZ * 0.5), new TargetPoint(worldObj.provider.dimensionId, xCoord, yCoord, zCoord, 25));
 					}
 
+					if(worldObj.getTotalWorldTime() % 5 == 0) {
+						MY_EYES();
+					}
+
 				} else {
 					this.progress = 0;
 				}
@@ -178,6 +190,33 @@ public class TileEntityMachineArcWelder extends TileEntityMachineBase implements
 			this.display = new ItemStack(Item.getItemById(buf.readInt()), 1, buf.readInt());
 		} else
 			this.display = null;
+	}
+	
+	private static final double MY_EYES_RANGE = 10;
+	private static final double MY_EYES_ANGLE = Math.cos(Math.toRadians(50));
+	private void MY_EYES() {
+		if(RadiationConfig.disableBlinding) return;
+
+		ForgeDirection dir = ForgeDirection.getOrientation(this.getBlockMetadata() - 10);
+		Vec3 arc = Vec3.createVectorHelper(xCoord + 0.5 - dir.offsetX * 0.5, yCoord + 1.25, zCoord + 0.5 - dir.offsetZ * 0.5);
+
+		List<EntityPlayer> players = worldObj.getEntitiesWithinAABB(EntityPlayer.class,
+			AxisAlignedBB.getBoundingBox(arc.xCoord, arc.yCoord, arc.zCoord, arc.xCoord, arc.yCoord, arc.zCoord)
+			.expand(MY_EYES_RANGE, MY_EYES_RANGE, MY_EYES_RANGE)
+		);
+		for(EntityPlayer player : players) {
+			if(ArmorRegistry.hasProtection(player, 3, HazardClass.LIGHT)) continue;
+
+			Vec3 eye = new Vec3NT(player).eyeHeight(player);
+			Vec3 toArc = Vec3.createVectorHelper(arc.xCoord - eye.xCoord, arc.yCoord - eye.yCoord, arc.zCoord - eye.zCoord);
+			double dist = toArc.lengthVector();
+			if(dist > MY_EYES_RANGE || player.getLookVec().dotProduct(toArc) < MY_EYES_ANGLE * dist) continue;
+
+			MovingObjectPosition mop = worldObj.func_147447_a(eye, arc, false, true, false);
+			if(mop != null && worldObj.getBlock(mop.blockX, mop.blockY, mop.blockZ) != ModBlocks.machine_arc_welder) continue;
+
+			player.addPotionEffect(new PotionEffect(Potion.blindness.id, 50, 0));
+		}
 	}
 
 	public boolean canProcess(ArcWelderRecipe recipe) {
