@@ -56,6 +56,7 @@
 - Adjusted Reacher radiation to use inverse-square distance attenuation.
 - Removed misleading cosmetic burning effects.
 - Made upright steel scaffolding climbable.
+- Metal Pipe SFX.
 - Added graphical fuel information to RBMK and PWR rod tooltips.
 - Expanded internationalization, replacing hardcoded text with translation keys and improving localization support.
 
