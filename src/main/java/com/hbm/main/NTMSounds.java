@@ -103,6 +103,8 @@ public class NTMSounds {
 	
 	/// ENTITIES ///
 	public static final String MASS_SCREAM = "hbm:entity.massScream";
+	public static final String PIPE_FAIL = "hbm:entity.pipefail";
+	public static final String PIPE_FAIL_RUBBER = "hbm:entity.pipefail_rubber";
 	
 	/// BLOCKS ///
 	public static final String BLOCK_PLUSHY = "hbm:block.squeakyToy"; // squee

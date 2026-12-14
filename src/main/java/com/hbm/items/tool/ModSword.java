@@ -3,8 +3,10 @@ package com.hbm.items.tool;
 import java.util.List;
 
 import com.hbm.items.ModItems;
+import com.hbm.items.special.ItemAutogen;
 import com.hbm.util.i18n.I18nUtil;
 
+import net.minecraft.entity.item.EntityItem;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.ItemSword;
@@ -25,5 +27,13 @@ public class ModSword extends ItemSword {
 				list.add(line);
 			}
 		}
+	}
+
+	@Override
+	public boolean onEntityItemUpdate(EntityItem entityItem) {
+		if(this == ModItems.pipe_lead) {
+			ItemAutogen.handlePipeDrop(entityItem, false);
+		}
+		return false;
 	}
 }
