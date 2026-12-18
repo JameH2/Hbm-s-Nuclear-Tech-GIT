@@ -1,7 +1,7 @@
 name: Check line endings
 
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, synchronize, reopened]
 
 permissions:
@@ -25,7 +25,6 @@ jobs:
         with:
           # PR files are used only for Git's attribute-based normalization.
           # Never run scripts, actions, builds, or tests from this checkout.
-          allow-unsafe-pr-checkout: true
           ref: ${{ github.event.pull_request.head.sha }}
           path: pr
           persist-credentials: false
@@ -36,57 +35,6 @@ jobs:
         run: |
           git -C pr -c core.safecrlf=false add --renormalize .
           git -C pr diff --cached --exit-code --stat
-
-      - name: Update fork PR line-ending guidance
-        if: >-
-          github.event.pull_request.head.repo.full_name != github.repository &&
-          (steps.check.outcome == 'success' || steps.check.outcome == 'failure')
-        uses: actions/github-script@v9
-        env:
-          EOL_CHECK_OUTCOME: ${{ steps.check.outcome }}
-        with:
-          script: |
-            const { owner, repo } = context.repo;
-            const pull_number = context.payload.pull_request.number;
-            const { data: pr } = await github.rest.pulls.get({ owner, repo, pull_number });
-            if (pr.state !== 'open' || pr.head.sha !== context.payload.pull_request.head.sha) {
-              core.info('PR was updated or closed, skipping the comment for this revision.');
-              return;
-            }
-
-            const marker = '<!-- eol-fork-guidance -->';
-            const comments = await github.paginate(github.rest.issues.listComments, {
-              owner, repo, issue_number: pull_number, per_page: 100
-            });
-            const existing = comments.find(comment =>
-              comment.user?.login === 'github-actions[bot]' &&
-              comment.user?.type === 'Bot' &&
-              comment.body?.includes(marker)
-            );
-            const failed = process.env.EOL_CHECK_OUTCOME === 'failure';
-            if (!failed && !existing) return;
-
-            const body = failed ? [
-              marker,
-              'Fix line endings by running these from your repository root on the PR branch (with no uncommitted changes):',
-              '',
-              '```sh',
-              'git -c core.safecrlf=false add --renormalize .',
-              'git commit -m "Normalize line endings"',
-              'git push',
-              '```'
-            ].join('\n') : [
-              marker,
-              'Line endings fixed.'
-            ].join('\n');
-
-            if (existing) {
-              if (existing.body !== body) {
-                await github.rest.issues.updateComment({ owner, repo, comment_id: existing.id, body });
-              }
-            } else {
-              await github.rest.issues.createComment({ owner, repo, issue_number: pull_number, body });
-            }
 
       - name: Verify the PR still points to this revision
         id: revision
@@ -147,7 +95,16 @@ jobs:
           if [[ "$SAME_REPOSITORY" == "true" ]]; then
             echo "::error::Line-ending check failed. Merge the stacked fix PR, if created, into the original PR branch."
           else
-            echo "::error::Line-ending check failed. Normalize the files in your fork and push the fixes."
+            echo "::error::Line-ending check failed. See the job summary for the commands that fix it."
+            {
+              echo 'Fix line endings by running these from your repository root on the PR branch (with no uncommitted changes):'
+              echo
+              echo '```sh'
+              echo 'git -c core.safecrlf=false add --renormalize .'
+              echo 'git commit -m "Normalize line endings"'
+              echo 'git push'
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
           fi
           exit 1
 
