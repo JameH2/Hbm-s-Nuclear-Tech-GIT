@@ -179,9 +179,10 @@ public class TinkersBridge {
 			ownToolMats.add(mat);
 		}
 
-		// NTM materials that Tinkers already knows (iron, steel, cobalt, ardite...) still get linked so the foundry can cast their parts
+		// NTM metals that Tinkers already knows (iron, steel, cobalt, ardite...) still get linked so the foundry can cast their parts.
+		// Nonmetals like stone and obsidian don't follow the ingot pricing the molds and crucible entries assume.
 		for(NTMMaterial mat : Mats.orderedList) {
-			if(TinkersMaterials.ticIdByMat.containsKey(mat) || mat.smeltable != SmeltingBehavior.SMELTABLE) continue;
+			if(TinkersMaterials.ticIdByMat.containsKey(mat) || mat.smeltable != SmeltingBehavior.SMELTABLE || !mat.traits.contains(MatTraits.METAL)) continue;
 			int id = findMaterialId(mat);
 			if(id != -1) TinkersMaterials.link(mat, id);
 		}

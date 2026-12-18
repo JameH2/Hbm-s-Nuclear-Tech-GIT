@@ -37,7 +37,7 @@ public class TinkersCompat {
 	}
 
 	public static void registerMolds(ItemMold mold) {
-		if(isLoaded()) MoldTinkerPart.registerAll(mold);
+		MoldTinkerPart.registerAll(mold);
 	}
 
 	public static void registerSmithing(List<AnvilSmithingRecipe> recipes) {

@@ -1,6 +1,8 @@
 package com.hbm.render.icon;
 
 import java.awt.image.BufferedImage;
+import java.io.IOException;
+import java.io.InputStream;
 
 import javax.imageio.ImageIO;
 
@@ -35,8 +37,14 @@ public class TextureAtlasSpriteMoldImprint extends TextureAtlasSprite {
 	@Override
 	public boolean load(IResourceManager man, ResourceLocation location) {
 		try {
-			BufferedImage base = ImageIO.read(man.getResource(BASE).getInputStream());
-			BufferedImage mask = ImageIO.read(man.getResource(shape).getInputStream());
+			BufferedImage base = read(man, BASE);
+			BufferedImage mask;
+			try {
+				mask = read(man, shape);
+			} catch(Exception ex) {
+				// no shape texture (Tinkers missing), plain mold
+				mask = null;
+			}
 
 			int w = base.getWidth();
 			int h = base.getHeight();
@@ -44,7 +52,7 @@ public class TextureAtlasSpriteMoldImprint extends TextureAtlasSprite {
 
 			boolean[][] hole = new boolean[w][h];
 			// keep the mold's one pixel rim intact
-			for(int x = 1; x < w - 1; x++) for(int y = 1; y < h - 1; y++) {
+			if(mask != null) for(int x = 1; x < w - 1; x++) for(int y = 1; y < h - 1; y++) {
 				int mx = x * mask.getWidth() / w;
 				int my = y * mask.getHeight() / h;
 				hole[x][y] = ((mask.getRGB(mx, my) >>> 24) & 0xFF) > 32;
@@ -65,8 +73,14 @@ public class TextureAtlasSpriteMoldImprint extends TextureAtlasSprite {
 			return false;
 
 		} catch(Exception ex) {
-			// no shape texture, let vanilla deal with the missing icon
+			// no base texture, let vanilla deal with the missing icon
 			return true;
+		}
+	}
+
+	private static BufferedImage read(IResourceManager man, ResourceLocation location) throws IOException {
+		try(InputStream stream = man.getResource(location).getInputStream()) {
+			return ImageIO.read(stream);
 		}
 	}
 

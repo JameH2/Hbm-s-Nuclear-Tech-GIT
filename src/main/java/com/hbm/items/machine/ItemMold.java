@@ -113,6 +113,7 @@ public class ItemMold extends Item {
 	public void getSubItems(Item item, CreativeTabs tab, List list) {
 		for(int i = 0; i < molds.size(); i++) {
 			Mold mold = molds.get(i);
+			if(mold.hidden) continue;
 			list.add(new ItemStack(item, 1, mold.id));
 		}
 	}
@@ -160,6 +161,8 @@ public class ItemMold extends Item {
 		public int id;
 		public int size;
 		public String name;
+		/** kept registered for old stacks, but not shown in creative or NEI */
+		public boolean hidden = false;
 
 		public Mold(int id, int size, String name) {
 			this.id = id;

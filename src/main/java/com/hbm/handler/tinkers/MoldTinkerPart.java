@@ -49,6 +49,9 @@ public class MoldTinkerPart extends Mold {
 		{"hammer_head", "_hammer_head"}
 	};
 
+	/** Tinkers' default pattern costs in half ingots, used when Tinkers is absent so old mold stacks keep their capacity */
+	private static final int[] DEFAULT_COSTS = new int[] {1, 2, 2, 2, 2, 1, 1, 1, 1, 2, 2, 1, 1, 6, 6, 16, 16, 16, 16, 16, 16};
+
 	public final int partIndex;
 	public final String texture;
 
@@ -58,13 +61,26 @@ public class MoldTinkerPart extends Mold {
 		this.texture = PARTS[partIndex][1];
 	}
 
+	/**
+	 * Without Tinkers the molds stay registered but hidden and inert, so mold stacks from a world that had Tinkers
+	 * keep their id instead of falling back to the nugget mold. The foundry refuses to pour into a mold without output.
+	 */
 	public static void registerAll(ItemMold item) {
+		boolean loaded = TinkersCompat.isLoaded();
 		for(int i = 0; i < PARTS.length; i++) {
-			int cost = TinkersBridge.getPatternCost(i);
-			if(cost <= 0 || TinkersBridge.getPart(i, 2) == null) continue;
+			if(loaded && TinkersBridge.getPart(i, 2) == null) continue;
+			MoldTinkerPart mold = new MoldTinkerPart(i, 0);
+			int cost = mold.getHalfIngots();
+			if(cost <= 0) continue;
 			// anything from three ingots up goes into the basin
-			item.registerMold(new MoldTinkerPart(i, cost >= 6 ? 1 : 0));
+			mold.size = cost >= 6 ? 1 : 0;
+			mold.hidden = !loaded;
+			item.registerMold(mold);
 		}
+	}
+
+	private int getHalfIngots() {
+		return TinkersCompat.isLoaded() ? TinkersBridge.getPatternCost(partIndex) : DEFAULT_COSTS[partIndex];
 	}
 
 	public static void registerSmithing(List<AnvilSmithingRecipe> recipes) {
@@ -78,6 +94,7 @@ public class MoldTinkerPart extends Mold {
 
 	@Override
 	public ItemStack getOutput(NTMMaterial mat) {
+		if(!TinkersCompat.isLoaded()) return null;
 		Integer id = TinkersMaterials.ticIdByMat.get(mat);
 		if(id == null) return null;
 		return TinkersBridge.getPart(partIndex, id);
@@ -85,7 +102,7 @@ public class MoldTinkerPart extends Mold {
 
 	@Override
 	public int getCost() {
-		return TinkersBridge.getPatternCost(partIndex) * MaterialShapes.INGOT.q(1) / 2;
+		return getHalfIngots() * MaterialShapes.INGOT.q(1) / 2;
 	}
 
 	@Override

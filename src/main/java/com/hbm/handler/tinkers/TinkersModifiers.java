@@ -1,5 +1,6 @@
 package com.hbm.handler.tinkers;
 
+import com.hbm.config.ToolConfig;
 import com.hbm.items.ModItems;
 
 import net.minecraft.item.Item;
@@ -39,6 +40,18 @@ public class TinkersModifiers {
 			return StatCollector.translateToLocal("tool.ability." + id);
 		}
 
+		/** Same server switches as NTM's own tools */
+		public boolean isAllowed() {
+			switch(this) {
+			case SMELTER: return ToolConfig.abilityFurnace;
+			case SHREDDER: return ToolConfig.abilityShredder;
+			case CENTRIFUGE: return ToolConfig.abilityCentrifuge;
+			case CRYSTALLIZER: return ToolConfig.abilityCrystallizer;
+			case MERCURY: return ToolConfig.abilityMercury;
+			default: return false;
+			}
+		}
+
 		public static HarvestAbility byId(String id) {
 			for(HarvestAbility ability : values()) if(ability.id.equals(id)) return ability;
 			return null;
@@ -72,7 +85,7 @@ public class TinkersModifiers {
 		@Override
 		protected boolean canModify(ItemStack tool, ItemStack[] input) {
 			NBTTagCompound tags = tool.getTagCompound().getCompoundTag(getTagName(tool));
-			return tags.getInteger("Modifiers") > 0 && !tags.hasKey(TAG);
+			return ability.isAllowed() && tags.getInteger("Modifiers") > 0 && !tags.hasKey(TAG);
 		}
 
 		@Override
