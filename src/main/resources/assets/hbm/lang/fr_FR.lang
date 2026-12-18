@@ -99,9 +99,6 @@ chem.DYN_SCHRAB=Dynosynthèse du schrabidium
 chem.DYN_EUPH=Dynosynthèse de l'euphémium
 chem.DYN_DNT=Dynosynthèse du dineutronium
 
-item.record.lc.desc=Valve - Guitare adrénaline diabolique / noyau lambda
-item.record.ss.desc=Valve - balayage de secteur
-item.record.vc.desc=Valve - Combat Vortal
 
 death.attack.nuclearBlast =%1$s a été emporté par une explosion nucléaire.
 death.attack.revolverBullet =%1$s a été abattu dans la tête par %2$s.

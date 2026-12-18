@@ -1,7 +1,6 @@
 package com.hbm.tileentity.network;
 
-import java.util.ArrayList;
-import java.util.List;
+import java.util.Set;
 
 import com.hbm.inventory.fluid.FluidType;
 import com.hbm.inventory.fluid.Fluids;
@@ -12,20 +11,14 @@ import com.hbm.tileentity.TileEntityProxyCombo;
 import com.hbm.tileentity.TilePort;
 import com.hbm.tileentity.TilePort.PortDef;
 import com.hbm.tileentity.machine.storage.TileEntityBarrel;
-import com.hbm.uninos.GenNode;
-import com.hbm.uninos.UniNodespace;
-import com.hbm.util.fauxpointtwelve.BlockPos;
+import com.hbm.uninos.NodeNet;
 import com.hbm.util.fauxpointtwelve.DirPos;
 
 import api.hbm.energymk2.IEnergyReceiverMK2.ConnectionPriority;
-import api.hbm.fluidmk2.IFluidConnectorMK2;
-import api.hbm.fluidmk2.IFluidPipeMK2;
+import api.hbm.fluidmk2.FluidNetMK2;
 import api.hbm.fluidmk2.IFluidProviderMK2;
 import api.hbm.fluidmk2.IFluidReceiverMK2;
-import api.hbm.fluidmk2.IFluidStandardReceiverMK2;
-import api.hbm.fluidmk2.IFluidStandardSenderMK2;
 import api.hbm.fluidmk2.IFluidUserMK2;
-import api.hbm.tile.ILoadedTile;
 import cpw.mods.fml.common.network.NetworkRegistry.TargetPoint;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.nbt.NBTTagCompound;
@@ -34,18 +27,20 @@ import net.minecraft.util.MathHelper;
 import net.minecraftforge.common.util.ForgeDirection;
 
 public class TileEntityFluidRegulatorValve extends TileEntityPipeBaseNT
-		implements IFluidReceiverMK2, IFluidStandardSenderMK2 {
+		implements IFluidReceiverMK2, IFluidProviderMK2 {
 
 	private static final int[] LEVELS = { 1, 10, 20, 30, 40, 50, 60, 70, 80, 90, 99 };
+	private static final int ALL_DIRS_MASK = 0b111111;
 
 	public int levelIndex = 5;
 	public int lastLevelIndex = 5;
 
 	// Client-side synced data for HUD overlay
 	public int clientTankMax = 0;
+
 	private final TilePort regulatorPort = new TilePort().setupOwner(this);
-	private ForgeDirection portTankDirection;
-	private TankRef tankRef;
+	private int portExcludedDirs = -1;
+	private TileEntityBarrel target;
 
 	public int getTargetPercentage() {
 		return LEVELS[MathHelper.clamp_int(levelIndex, 0, LEVELS.length - 1)];
@@ -68,199 +63,95 @@ public class TileEntityFluidRegulatorValve extends TileEntityPipeBaseNT
 		this.networkPackNT(25);
 	}
 
-	private static class TankRef {
-		final TileEntity tile;
-		final ForgeDirection dir;
-		final FluidTank tank;
+	// ===== Tank Discovery & Port Management =====
 
-		private TankRef(TileEntity tile, ForgeDirection dir, FluidTank tank) {
-			this.tile = tile;
-			this.dir = dir;
-			this.tank = tank;
-		}
-	}
+	private TileEntityBarrel getAdjacentBarrel(ForgeDirection dir) {
+		int nx = xCoord + dir.offsetX, ny = yCoord + dir.offsetY, nz = zCoord + dir.offsetZ;
+		if (!worldObj.blockExists(nx, ny, nz)) return null;
+		TileEntity tile = worldObj.getTileEntity(nx, ny, nz);
+		if (tile == null || tile.isInvalid()) return null;
+		if (tile instanceof TileEntityProxyCombo) tile = ((TileEntityProxyCombo) tile).getTile();
+		if (!(tile instanceof TileEntityBarrel)) return null;
 
-	private List<TankRef> getConnectedTanks() {
-		List<TankRef> list = new ArrayList<>();
-		if (worldObj == null || this.type == Fluids.NONE)
-			return list;
+		TileEntityBarrel barrel = (TileEntityBarrel) tile;
+		if (barrel.isInvalid() || !barrel.isLoaded()) return null;
 
-		for (ForgeDirection dir : ForgeDirection.VALID_DIRECTIONS) {
-			TileEntity tile = getAdjacentTile(dir);
-			if (tile == null || tile == this || tile instanceof IFluidPipeMK2) continue;
-			if (!(tile instanceof IFluidStandardReceiverMK2)
-					&& !(tile instanceof IFluidStandardSenderMK2)) continue;
-
-			FluidTank[] tanks = ((IFluidUserMK2) tile).getAllTanks();
-			if (tanks == null) continue;
-			for (FluidTank tank : tanks) {
-				if (!isRegulatableTank(tile, tank)) continue;
-				TankRef ref = new TankRef(tile, dir, tank);
-				if (canAccess(ref, this.type) && !containsTankRef(list, ref)) list.add(ref);
-				break;
+		ForgeDirection opposite = dir.getOpposite();
+		for (PortDef port : barrel.getPorts()) {
+			for (DirPos con : port.portConnections) {
+				if (con.compare(xCoord, yCoord, zCoord) && con.getDir() == opposite) return barrel;
 			}
 		}
-
-		return list;
+		return null;
 	}
 
-	private TileEntity getAdjacentTile(ForgeDirection dir) {
-		TileEntity tile = worldObj.getTileEntity(xCoord + dir.offsetX, yCoord + dir.offsetY, zCoord + dir.offsetZ);
-		if (tile != null && tile.isInvalid()) return null;
-		if (tile instanceof ILoadedTile && !((ILoadedTile) tile).isLoaded()) return null;
-		if (!(tile instanceof TileEntityProxyCombo)) return tile;
-
-		TileEntityProxyCombo proxy = (TileEntityProxyCombo) tile;
-		if (!proxy.canConnect(this.type, dir.getOpposite())) return null;
-
-		TileEntity core = proxy.getTile();
-		if (!(core instanceof TileEntityBarrel)) return null;
-		if (!isStoragePortConnected((TileEntityBarrel) core, proxy, dir)) return null;
-		return core;
+	private boolean isTargetActive() {
+		return target != null && !target.isInvalid() && target.isLoaded()
+				&& target.tank.getMaxFill() > 0
+				&& this.type != Fluids.NONE && target.tank.getTankType() == this.type;
 	}
 
-	private boolean isRegulatableTank(TileEntity tile, FluidTank tank) {
-		return tile instanceof TileEntityBarrel && tank != null && tank.getTankType() == this.type && hasIsolatedTransfers(tile, tank);
-	}
-
-	private boolean isStoragePortConnected(TileEntityBarrel core, TileEntityProxyCombo proxy, ForgeDirection dir) {
-		PortDef[] ports = core.getPorts();
-		if (ports == null) return false;
-		for (PortDef port : ports) {
-			if (port == null || port.portPositions == null || port.portConnections == null) continue;
-			boolean containsProxy = false;
-			for (BlockPos pos : port.portPositions) {
-				if (pos.compare(proxy.xCoord, proxy.yCoord, proxy.zCoord)) {
-					containsProxy = true;
-					break;
-				}
-			}
-			if (!containsProxy) continue;
-			for (DirPos connection : port.portConnections) {
-				if (connection.compare(xCoord, yCoord, zCoord) && connection.getDir() == dir.getOpposite()) return true;
-			}
-		}
-		return false;
-	}
-
-	private boolean containsTankRef(List<TankRef> refs, TankRef target) {
-		for (TankRef ref : refs) {
-			if (ref.tile == target.tile && ref.tank == target.tank) return true;
-		}
-		return false;
-	}
-
-	private TankRef getTankRef() {
-		if (worldObj != null && worldObj.isRemote) {
-			List<TankRef> tanks = getConnectedTanks();
-			return tanks.isEmpty() ? null : tanks.get(0);
-		}
-		return tankRef;
-	}
-
-	private boolean isTankConnected(TankRef ref) {
-		if (worldObj == null || isInvalid() || ref.tile.isInvalid()) return false;
-		if (ref.tile instanceof ILoadedTile && !((ILoadedTile) ref.tile).isLoaded()) return false;
-		if (!worldObj.blockExists(ref.tile.xCoord, ref.tile.yCoord, ref.tile.zCoord)
-				|| !worldObj.blockExists(xCoord + ref.dir.offsetX, yCoord + ref.dir.offsetY, zCoord + ref.dir.offsetZ)) return false;
-		return worldObj.getTileEntity(ref.tile.xCoord, ref.tile.yCoord, ref.tile.zCoord) == ref.tile
-				&& getAdjacentTile(ref.dir) == ref.tile;
-	}
-
-	private FluidType getRegulatedType(TankRef ref) {
-		if (ref == null || ref.tank.getTankType() != this.type) return Fluids.NONE;
-		return this.type;
-	}
-
-	private boolean canAccess(TankRef ref, FluidType type) {
-		return ((IFluidConnectorMK2) ref.tile).canConnect(type, ref.dir.getOpposite());
-	}
-
-	private boolean containsTank(FluidTank[] tanks, FluidTank target) {
-		if (tanks != null) for (FluidTank tank : tanks) if (tank == target) return true;
-		return false;
-	}
-
-	private boolean hasOtherMatchingTank(FluidTank[] tanks, FluidTank target) {
-		if (tanks != null) for (FluidTank tank : tanks) {
-			if (tank != null && tank != target && tank.getTankType() == target.getTankType()
-					&& tank.getPressure() == target.getPressure()) return true;
-		}
-		return false;
-	}
-
-	private boolean hasIsolatedTransfers(TileEntity tile, FluidTank tank) {
-		return (!(tile instanceof IFluidStandardReceiverMK2)
-				|| !hasOtherMatchingTank(((IFluidStandardReceiverMK2) tile).getReceivingTanks(), tank))
-				&& (!(tile instanceof IFluidStandardSenderMK2)
-				|| !hasOtherMatchingTank(((IFluidStandardSenderMK2) tile).getSendingTanks(), tank));
-	}
-
-	private boolean hasOtherTankConnection(TankRef ref) {
-		if (ref == null || !(ref.tile instanceof TileEntityBarrel)) return false;
-		PortDef[] ports = ((TileEntityBarrel) ref.tile).getPorts();
-		if (ports == null) return false;
-		for (PortDef port : ports) {
-			if (port == null || port.portConnections == null) continue;
-			for (DirPos connection : port.portConnections) {
-				if (connection == null || connection.compare(xCoord, yCoord, zCoord)) continue;
-				TileEntity tile = worldObj.getTileEntity(connection.getX(), connection.getY(), connection.getZ());
-				if (tile instanceof TileEntityFluidRegulatorValve) {
-					TileEntityFluidRegulatorValve other = (TileEntityFluidRegulatorValve) tile;
-					if (!other.isInvalid() && other.isLoaded() && other.type == this.type
-							&& other.getAdjacentTile(connection.getDir().getOpposite()) == ref.tile) return true;
-				} else if (tile instanceof IFluidConnectorMK2 && !tile.isInvalid()
-						&& (!(tile instanceof ILoadedTile) || ((ILoadedTile) tile).isLoaded())
-						&& ((IFluidConnectorMK2) tile).canConnect(this.type, connection.getDir().getOpposite())) {
-					return true;
-				}
-				GenNode<?> node = UniNodespace.getNode(worldObj, connection.getX(), connection.getY(), connection.getZ(),
-						this.type.getNetworkProvider());
-				if (node != null && !node.expired && UniNodespace.checkConnection(node, connection, false)) return true;
-			}
-		}
-		return false;
-	}
-
-	private boolean permitsTransfer(TankRef ref, FluidType type, int pressure, boolean receiving) {
-		if (ref == null || ref.tank.getMaxFill() <= 0 || type == Fluids.NONE || type != getRegulatedType(ref)
-				|| pressure != ref.tank.getPressure() || !isTankConnected(ref) || !canAccess(ref, type)
-				|| !hasIsolatedTransfers(ref.tile, ref.tank)) return false;
-		return receiving
-				? ref.tile instanceof IFluidStandardReceiverMK2 && containsTank(((IFluidStandardReceiverMK2) ref.tile).getReceivingTanks(), ref.tank)
-				: ref.tile instanceof IFluidStandardSenderMK2 && containsTank(((IFluidStandardSenderMK2) ref.tile).getSendingTanks(), ref.tank);
+	private boolean isValidTarget(FluidType type, int pressure) {
+		return !isInvalid() && isTargetActive()
+				&& type == this.type && target.tank.getPressure() == pressure;
 	}
 
 	@Override
 	public void updateEntity() {
 		super.updateEntity();
-		if (worldObj.isRemote && lastLevelIndex != levelIndex) {
-			worldObj.markBlockForUpdate(xCoord, yCoord, zCoord);
-			lastLevelIndex = levelIndex;
+		if (worldObj.isRemote) {
+			if (lastLevelIndex != levelIndex) {
+				worldObj.markBlockForUpdate(xCoord, yCoord, zCoord);
+				lastLevelIndex = levelIndex;
+			}
+			return;
 		}
-		if (!worldObj.isRemote) {
-			List<TankRef> tanks = getConnectedTanks();
 
-			if (tanks.size() >= 2) {
-				tankRef = null;
-				this.explode();
-				return;
-			}
+		TileEntityBarrel found = null;
+		int excludedMask = 0;
 
-			tankRef = tanks.isEmpty() ? null : tanks.get(0);
-
-			if (hasOtherTankConnection(tankRef)) {
-				tankRef = null;
-				this.explode();
-				return;
-			}
-
-			updateRegulatorPort(tankRef);
-
-			if (worldObj.getTotalWorldTime() % 10 == 0) {
-				this.networkPackNT(25);
+		if (this.type != Fluids.NONE) {
+			for (ForgeDirection dir : ForgeDirection.VALID_DIRECTIONS) {
+				TileEntityBarrel barrel = getAdjacentBarrel(dir);
+				if (barrel == null || barrel.tank.getTankType() != this.type) continue;
+				if (found == null) {
+					found = barrel;
+				} else if (found != barrel) {
+					target = null;
+					this.explode();
+					return;
+				}
+				excludedMask |= (1 << dir.ordinal());
 			}
 		}
+
+		target = found;
+		updateRegulatorPort(excludedMask);
+		this.networkPackNT(25);
+	}
+
+	private void updateRegulatorPort(int excludedMask) {
+		if (this.type == Fluids.NONE || excludedMask == ALL_DIRS_MASK) {
+			portExcludedDirs = ALL_DIRS_MASK;
+			regulatorPort.setupType(Fluids.NONE.getNetworkProvider());
+			regulatorPort.update(worldObj);
+			return;
+		}
+
+		if (portExcludedDirs != excludedMask) {
+			ForgeDirection[] dirs = new ForgeDirection[6 - Integer.bitCount(excludedMask)];
+			int i = 0;
+			for (ForgeDirection dir : ForgeDirection.VALID_DIRECTIONS) {
+				if ((excludedMask & (1 << dir.ordinal())) == 0) dirs[i++] = dir;
+			}
+			portExcludedDirs = excludedMask;
+			regulatorPort.setupPort(PortDef.make(xCoord, yCoord, zCoord, dirs));
+		}
+
+		regulatorPort.setupType(this.type.getNetworkProvider());
+		regulatorPort.update(worldObj);
+		regulatorPort.checkSubscribe(worldObj);
+		regulatorPort.checkProvide(worldObj);
 	}
 
 	private void explode() {
@@ -279,151 +170,96 @@ public class TileEntityFluidRegulatorValve extends TileEntityPipeBaseNT
 		worldObj.func_147480_a(xCoord, yCoord, zCoord, true);
 	}
 
-	private void updateRegulatorPort(TankRef ref) {
-		ForgeDirection tankDirection = ref == null ? ForgeDirection.UNKNOWN : ref.dir;
-		if (portTankDirection != tankDirection) {
-			List<ForgeDirection> directions = new ArrayList<>();
-			for (ForgeDirection dir : ForgeDirection.VALID_DIRECTIONS) {
-				if (dir != tankDirection) directions.add(dir);
-			}
-			regulatorPort.setupPort(PortDef.make(xCoord, yCoord, zCoord,
-					directions.toArray(new ForgeDirection[0])));
-			portTankDirection = tankDirection;
-		}
-
-		regulatorPort.setupType(getRegulatedType(ref).getNetworkProvider());
-		regulatorPort.update(worldObj);
-		regulatorPort.checkSubscribe(worldObj);
-		regulatorPort.checkProvide(worldObj);
-	}
-
 	@Override
 	public void invalidate() {
-		tankRef = null;
+		target = null;
 		super.invalidate();
 		if (destroyPortsOnInvalidate) regulatorPort.disableIfPresent(worldObj);
 	}
 
 	@Override
 	public void onChunkUnload() {
-		tankRef = null;
+		target = null;
 		super.onChunkUnload();
 		regulatorPort.disableIfPresent(worldObj);
 	}
 
-	@Override
-	public boolean canConnect(FluidType type, ForgeDirection dir) {
-		if (dir == ForgeDirection.UNKNOWN) return false;
-		FluidType regType = getRegulatedType(getTankRef());
-		return regType != Fluids.NONE && type == regType;
+	// ===== Same-Network Aliasing Guard =====
+
+	private boolean isEarlierCoord(TileEntityFluidRegulatorValve other) {
+		if (other.xCoord != this.xCoord) return other.xCoord < this.xCoord;
+		if (other.yCoord != this.yCoord) return other.yCoord < this.yCoord;
+		return other.zCoord < this.zCoord;
 	}
 
-	// ===== IFluidReceiverMK2 (Inflow when tank < target) =====
+	private boolean canTransferInActiveNet(TileEntityBarrel barrel, FluidType type, int pressure, boolean receiving) {
+		NodeNet<?, ?, ?> raw = regulatorPort.getNetwork();
+		if (!(raw instanceof FluidNetMK2)) return false;
+		FluidNetMK2 net = (FluidNetMK2) raw;
+		Set<? extends IFluidUserMK2> entries = receiving ? net.receiverEntries : net.providerEntries;
+		if (!entries.contains(this)) return false;
 
-	private long getDemand(TankRef ref, FluidType type, int pressure) {
-		if (!permitsTransfer(ref, type, pressure, true)) return 0;
-		IFluidReceiverMK2 receiver = (IFluidReceiverMK2) ref.tile;
-		long needed = getTargetAmount(ref.tank.getMaxFill()) - ref.tank.getFill();
-		return Math.max(0, Math.min(needed, Math.min(receiver.getDemand(type, pressure), receiver.getReceiverSpeed(type, pressure))));
+		int myTarget = getTargetPercentage();
+		for (IFluidUserMK2 other : entries) {
+			if (other == this || NodeNet.isBadLink(other)) continue;
+			if (other == barrel) return false;
+			if (!(other instanceof TileEntityFluidRegulatorValve)) continue;
+
+			TileEntityFluidRegulatorValve valve = (TileEntityFluidRegulatorValve) other;
+			if (valve.target != barrel || valve.regulatorPort.getNetwork() != net || !valve.isValidTarget(type, pressure)) continue;
+
+			int otherTarget = valve.getTargetPercentage();
+			boolean otherWins = receiving ? otherTarget > myTarget : otherTarget < myTarget;
+			if (otherWins || (otherTarget == myTarget && isEarlierCoord(valve))) return false;
+		}
+		return true;
 	}
+
+	// ===== IFluidReceiverMK2 / IFluidProviderMK2 =====
 
 	@Override
 	public long getDemand(FluidType type, int pressure) {
-		return getDemand(getTankRef(), type, pressure);
-	}
-
-	@Override
-	public long getReceiverSpeed(FluidType type, int pressure) {
-		TankRef ref = getTankRef();
-		return permitsTransfer(ref, type, pressure, true)
-				? Math.max(0, ((IFluidReceiverMK2) ref.tile).getReceiverSpeed(type, pressure)) : 0;
+		if (!isValidTarget(type, pressure)) return 0;
+		long needed = getTargetAmount(target.tank.getMaxFill()) - target.tank.getFill();
+		if (needed <= 0 || !canTransferInActiveNet(target, type, pressure, true)) return 0;
+		return Math.min(needed, Math.min(target.getDemand(type, pressure), target.getReceiverSpeed(type, pressure)));
 	}
 
 	@Override
 	public long transferFluid(FluidType type, int pressure, long amount) {
-		if (amount <= 0) return amount;
-		TankRef ref = getTankRef();
-		long toAccept = Math.min(amount, getDemand(ref, type, pressure));
+		long toAccept = Math.min(amount, getDemand(type, pressure));
 		if (toAccept <= 0) return amount;
-
-		long remainder = ((IFluidReceiverMK2) ref.tile).transferFluid(type, pressure, toAccept);
-		long accepted = toAccept - remainder;
-		if (accepted > 0) ref.tile.markDirty();
+		long accepted = toAccept - target.transferFluid(type, pressure, toAccept);
+		if (accepted > 0) target.markDirty();
 		return amount - accepted;
 	}
 
 	@Override
-	public int[] getReceivingPressureRange(FluidType type) {
-		return getTankPressureRange();
-	}
-
-	private int[] getTankPressureRange() {
-		TankRef ref = getTankRef();
-		if (ref == null) return DEFAULT_PRESSURE_RANGE;
-
-		int pressure = ref.tank.getPressure();
-		return new int[] { pressure, pressure };
-	}
-
-	@Override
-	public ConnectionPriority getFluidPriority() {
-		TankRef ref = getTankRef();
-		if (ref != null && ref.tile instanceof IFluidReceiverMK2) {
-			return ((IFluidReceiverMK2) ref.tile).getFluidPriority();
-		}
-		return ConnectionPriority.NORMAL;
-	}
-
-	// ===== IFluidProviderMK2 (Outflow when tank > target) =====
-
-	@Override
-	public FluidTank[] getAllTanks() {
-		TankRef ref = getTankRef();
-		if (ref != null) {
-			return new FluidTank[] { ref.tank };
-		}
-		return new FluidTank[0];
-	}
-
-	@Override
-	public FluidTank[] getSendingTanks() {
-		return new FluidTank[0];
-	}
-
-	private long getFluidAvailable(TankRef ref, FluidType type, int pressure) {
-		if (!permitsTransfer(ref, type, pressure, false)) return 0;
-		IFluidProviderMK2 provider = (IFluidProviderMK2) ref.tile;
-		long excess = ref.tank.getFill() - getTargetAmount(ref.tank.getMaxFill());
-		return Math.max(0, Math.min(excess, Math.min(provider.getFluidAvailable(type, pressure), provider.getProviderSpeed(type, pressure))));
-	}
-
-	@Override
 	public long getFluidAvailable(FluidType type, int pressure) {
-		return getFluidAvailable(getTankRef(), type, pressure);
-	}
-
-	@Override
-	public long getProviderSpeed(FluidType type, int pressure) {
-		TankRef ref = getTankRef();
-		return permitsTransfer(ref, type, pressure, false)
-				? Math.max(0, ((IFluidProviderMK2) ref.tile).getProviderSpeed(type, pressure)) : 0;
+		if (!isValidTarget(type, pressure)) return 0;
+		long excess = target.tank.getFill() - getTargetAmount(target.tank.getMaxFill());
+		if (excess <= 0 || !canTransferInActiveNet(target, type, pressure, false)) return 0;
+		return Math.min(excess, Math.min(target.getFluidAvailable(type, pressure), target.getProviderSpeed(type, pressure)));
 	}
 
 	@Override
 	public void useUpFluid(FluidType type, int pressure, long amount) {
-		if (amount <= 0) return;
-		TankRef ref = getTankRef();
-		long toRemove = Math.min(amount, getFluidAvailable(ref, type, pressure));
+		long toRemove = Math.min(amount, getFluidAvailable(type, pressure));
 		if (toRemove <= 0) return;
-
-		((IFluidProviderMK2) ref.tile).useUpFluid(type, pressure, toRemove);
-		ref.tile.markDirty();
+		target.useUpFluid(type, pressure, toRemove);
+		target.markDirty();
 	}
 
-	@Override
-	public int[] getProvidingPressureRange(FluidType type) {
-		return getTankPressureRange();
+	private int[] getTankPressureRange() {
+		if (!isTargetActive()) return DEFAULT_PRESSURE_RANGE;
+		int pressure = target.tank.getPressure();
+		return new int[] { pressure, pressure };
 	}
+
+	@Override public int[] getReceivingPressureRange(FluidType type) { return getTankPressureRange(); }
+	@Override public int[] getProvidingPressureRange(FluidType type) { return getTankPressureRange(); }
+	@Override public ConnectionPriority getFluidPriority() { return isTargetActive() ? target.getFluidPriority() : ConnectionPriority.NORMAL; }
+	@Override public FluidTank[] getAllTanks() { return isTargetActive() ? new FluidTank[] { target.tank } : new FluidTank[0]; }
 
 	// ===== Network Sync & NBT =====
 
@@ -432,17 +268,14 @@ public class TileEntityFluidRegulatorValve extends TileEntityPipeBaseNT
 		super.serialize(buf);
 		buf.writeByte(this.levelIndex);
 		buf.writeInt(this.type.getID());
-
-		TankRef ref = getTankRef();
-		buf.writeInt(ref != null ? ref.tank.getMaxFill() : 0);
+		buf.writeInt(isTargetActive() ? target.tank.getMaxFill() : 0);
 	}
 
 	@Override
 	public void deserialize(ByteBuf buf) {
 		super.deserialize(buf);
-		this.levelIndex = buf.readByte();
+		this.levelIndex = MathHelper.clamp_int(buf.readByte(), 0, LEVELS.length - 1);
 		this.type = Fluids.fromID(buf.readInt());
-
 		this.clientTankMax = buf.readInt();
 	}
 

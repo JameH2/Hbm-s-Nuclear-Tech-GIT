@@ -27,7 +27,11 @@ public class ItemCustomLore extends Item {
 
 		boolean p11 = !I18nUtil.resolveKey(this.getUnlocalizedName() + ".desc.P11").equals(this.getUnlocalizedName() + ".desc.P11");
 
-		if(MainRegistry.polaroidID == 11 && p11) {
+		if(this == ModItems.key_red_cracked) {
+			list.add("???");
+		} else if(this == ModItems.key_red && MainRegistry.polaroidID == 11) {
+			list.add(EnumChatFormatting.DARK_RED + "e" + EnumChatFormatting.RESET);
+		} else if(MainRegistry.polaroidID == 11 && p11) {
 			String unlocP11 = this.getUnlocalizedName() + ".desc.P11";
 			String locP11 = I18nUtil.resolveKey(unlocP11);
 

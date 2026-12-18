@@ -14,6 +14,7 @@ import com.hbm.util.Clock;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.FontRenderer;
+import net.minecraft.client.renderer.GLAllocation;
 import net.minecraft.client.renderer.OpenGlHelper;
 import net.minecraft.client.renderer.RenderBlocks;
 import net.minecraft.client.renderer.RenderHelper;
@@ -382,6 +383,8 @@ public class RenderOverhead {
 	private static boolean actionPreviewSuccess;
 
 	private static boolean clearPreview;
+	private static int actionPreviewList = -1;
+	private static boolean actionPreviewDirty;
 
 	private static MovingObjectPosition lastMop;
 	private static float lastYaw;
@@ -405,6 +408,7 @@ public class RenderOverhead {
 		offsetY = y;
 		offsetZ = z;
 		actionPreviewSuccess = canAction;
+		actionPreviewDirty = true;
 	}
 
 	// Prevents thread unsafe null exception
@@ -413,18 +417,46 @@ public class RenderOverhead {
 		lastMop = null;
 	}
 
+	public static void invalidateActionPreview() {
+		actionPreviewDirty = true;
+	}
+
 	public static void renderActionPreview(float partialTicks) {
 		if(clearPreview) {
 			actionPreviewWorld = null;
 			clearPreview = false;
 		}
 
-		if(actionPreviewWorld == null) return;
+		if(actionPreviewWorld == null || !actionPreviewWorld.hasBlocks()) {
+			if(actionPreviewList != -1) {
+				GLAllocation.deleteDisplayLists(actionPreviewList);
+				actionPreviewList = -1;
+			}
+			actionPreviewDirty = false;
+			return;
+		}
 
-		RenderBlocks renderer = new RenderBlocks(actionPreviewWorld);
+		if(actionPreviewDirty || actionPreviewList == -1) {
+			if(actionPreviewList == -1) {
+				actionPreviewList = GLAllocation.generateDisplayLists(1);
+			}
+			RenderBlocks renderer = new RenderBlocks(actionPreviewWorld);
+			renderer.enableAO = true;
+			actionPreviewWorld.lightlevel = 15;
 
-		renderer.enableAO = true;
-		actionPreviewWorld.lightlevel = 15;
+			GL11.glNewList(actionPreviewList, GL11.GL_COMPILE);
+			try {
+				Tessellator.instance.startDrawingQuads();
+				Tessellator.instance.disableColor();
+				actionPreviewWorld.forEachBlock((ix, iy, iz, block) -> {
+					try { renderer.renderBlockByRenderType(block, ix, iy, iz); } catch(Exception ex) { }
+				});
+				Tessellator.instance.draw();
+			} finally {
+				GL11.glEndList();
+			}
+			actionPreviewDirty = false;
+		}
 
 		RenderHelper.disableStandardItemLighting();
 		GL11.glDisable(GL11.GL_BLEND);
@@ -441,24 +473,14 @@ public class RenderOverhead {
 
 			Minecraft.getMinecraft().getTextureManager().bindTexture(TextureMap.locationBlocksTexture);
 			GL11.glShadeModel(GL11.GL_SMOOTH);
-			Tessellator.instance.startDrawingQuads();
 
-			Tessellator.instance.disableColor();
 			if(actionPreviewSuccess) {
 				GL11.glColor3f(0, 1, 1);
 			} else {
 				GL11.glColor3f(1, 0, 0);
 			}
 
-			for(int ix = 0; ix < actionPreviewWorld.sizeX; ix++) {
-				for(int iy = 0; iy < actionPreviewWorld.sizeY; iy++) {
-					for(int iz = 0; iz < actionPreviewWorld.sizeZ; iz++) {
-						try { renderer.renderBlockByRenderType(actionPreviewWorld.getBlock(ix, iy, iz), ix, iy, iz); } catch(Exception ex) { }
-					}
-				}
-			}
-
-			Tessellator.instance.draw();
+			GL11.glCallList(actionPreviewList);
 			GL11.glShadeModel(GL11.GL_FLAT);
 
 		}

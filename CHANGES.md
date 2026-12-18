@@ -14,6 +14,8 @@
 - Added custom space-themed music, Bobmazon background music, and new music discs.
 - Added the can crate to the default Bobmazon item pool.
 - Remodeled and retextured the Electric Press.
+- Added the Dev Fluid Barrel with a shit ton of capacity.
+- Added the creative Infinite Fluid Barrel Placer.
 - Added Moxer and Custom Nuclear Fuel
 
 **World Generation and Progression**
@@ -30,12 +32,14 @@
 - Added AUTOCAL stepping for line-by-line debugging, with a pause indicator and Shift-click to resume execution.
 - Fixed AUTOCAL script opening on some computers.
 - Improved conveyors with lane preservation, balanced splitting, better routing, and safer overflow handling.
+- Conveyors now move entities.
 - Added GUIs for HE/RF converters with configurable energy buffers and HE input priority.
 - Improved machine upgrade handling with slot validation and detailed upgrade effect information.
 - Extended the Fluid Siphon to support partially filled fluid barrels.
 - Expanded custom-machine configuration with molten-material processing, custom OBJ models, and operation sounds.
 - Extended ROR with crate item info and extra fluid tank info.
 - Added ROR `setfluid` support for some machines.
+- Looking at a working Arc Welder without eye protection now has consequences.
 
 **Mod Compatibility**
 - Added Forge Fluids integration, allowing NTM fluid systems to interact with other mods, including Applied Energistics 2.
@@ -52,6 +56,7 @@
 - Adjusted Reacher radiation to use inverse-square distance attenuation.
 - Removed misleading cosmetic burning effects.
 - Made upright steel scaffolding climbable.
+- Metal Pipe SFX.
 - Added graphical fuel information to RBMK and PWR rod tooltips.
 - Expanded internationalization, replacing hardcoded text with translation keys and improving localization support.
 
@@ -66,3 +71,5 @@
 - Added automated publishing to the NTNH Maven repository.
 - Added automated line-ending normalization and validation.
 - Added multiblock machine documentation.
+- Fixed fluid level display and infinite fluid barrels overflowing on very large tanks.
+- A few extra devenv mods

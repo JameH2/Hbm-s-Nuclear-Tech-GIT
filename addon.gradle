@@ -1,3 +1,7 @@
+import com.gtnewhorizons.gtnhgradle.tasks.RunHotswappableMinecraftTask
+import com.gtnewhorizons.retrofuturagradle.util.Distribution
+import org.gradle.api.artifacts.component.ModuleComponentIdentifier
+
 def mod_version = project.findProperty('mod_version') ?: '1.0.27'
 def mod_build_number = project.findProperty('mod_build_number') ?: ''
 
@@ -47,12 +51,47 @@ gradle.taskGraph.whenReady { graph ->
 }
 
 afterEvaluate {
+    // Java 25 compiler cus fast but actually target java 8
     tasks.withType(JavaCompile).configureEach {
         if (javaCompiler.get().metadata.languageVersion.asInt() != 8) {
             sourceCompatibility = '8'
             targetCompatibility = '8'
             options.release.set(8)
             options.fork = false
+        }
+    }
+    // Tell the IDE we compilling to java 8
+    eclipse.jdt {
+        sourceCompatibility = JavaVersion.VERSION_1_8
+        targetCompatibility = JavaVersion.VERSION_1_8
+    }
+
+    tasks.withType(RunHotswappableMinecraftTask).matching { it.side == Distribution.DEDICATED_SERVER }.configureEach {
+        // Remove Angelica on runServer25 so it doesn't crash
+        def angelica = configurations.java17Dependencies.incoming.artifactView {
+            componentFilter { component ->
+                component instanceof ModuleComponentIdentifier &&
+                    component.group == 'com.github.GTNewHorizons' && component.module == 'Angelica'
+            }
+        }.files
+        classpath = classpath.minus(angelica)
+    }
+}
+
+def runConfigDir = layout.projectDirectory
+    .dir(project.findProperty('runClientWorkingDirectory'))
+    .dir('config')
+def defaultConfigs = [
+    (runConfigDir.file('hodgepodge.cfg').asFile): '# Configuration file\n\nfixes {\n    B:removeCreativeSearchTab=false\n}\n',
+    (runConfigDir.file('NEI/hiddenitems.cfg').asFile): '# Hidden Items Filters\n#\n# Uses the same filter format at collapsibleitems.cfg\n#\n',
+]
+tasks.matching { it.name.startsWith('run') || it.name == 'eclipse' }.configureEach {
+    doFirst {
+        defaultConfigs.each { cfgFile, content ->
+            if (!cfgFile.exists()) {
+                cfgFile.parentFile.mkdirs()
+                cfgFile.setText(content, 'UTF-8')
+            }
         }
     }
 }

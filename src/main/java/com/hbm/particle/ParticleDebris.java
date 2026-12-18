@@ -77,7 +77,7 @@ public class ParticleDebris extends EntityFX {
 	@Override
 	public void renderParticle(Tessellator tess, float interp, float fX, float fY, float fZ, float sX, float sZ) {
 		
-		if(world == null) return;
+		if(world == null || !world.hasBlocks()) return;
 		
 		if(renderer == null) {
 			renderer = new RenderBlocks(world);
@@ -109,13 +109,9 @@ public class ParticleDebris extends EntityFX {
 		GL11.glShadeModel(GL11.GL_SMOOTH);
 		Tessellator.instance.startDrawingQuads();
 		
-		for(int ix = 0; ix < world.sizeX; ix++) {
-			for(int iy = 0; iy < world.sizeY; iy++) {
-				for(int iz = 0; iz < world.sizeZ; iz++) {
-					try { renderer.renderBlockByRenderType(world.getBlock(ix, iy, iz), ix, iy, iz); } catch(Exception ex) { }
-				}
-			}
-		}
+		world.forEachBlock((ix, iy, iz, block) -> {
+			try { renderer.renderBlockByRenderType(block, ix, iy, iz); } catch(Exception ex) { }
+		});
 		
 		Tessellator.instance.draw();
 		GL11.glShadeModel(GL11.GL_FLAT);

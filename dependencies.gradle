@@ -21,7 +21,7 @@ dependencies {
     implementation('com.github.GTNewHorizons:Applied-Energistics-2-Unofficial:rv3-beta-1081-GTNH:dev') {
         transitive = false
     }
-    compileOnly("it.unimi.dsi:fastutil:8.5.18") // Needed by new AE2 version
+    devOnlyNonPublishable('it.unimi.dsi:fastutil:8.5.18') // Needed by AE2 at compile time and by ServerUtilities at runtime.
     implementation('com.github.GTNewHorizons:AE2FluidCraft-Rework:1.5.113-gtnh:dev') {
         transitive = false
     }
@@ -48,6 +48,23 @@ dependencies {
         transitive = false
     }
     devOnlyNonPublishable('com.github.GTNewHorizons:ForgeMultipart:1.7.18:dev') {
+        transitive = false
+    }
+
+    // Runtime-only mods for the dev client/server.
+    runtimeOnlyNonPublishable('com.github.GTNewHorizons:MouseTweaks:2.6.0-GTNH:dev') {
+        transitive = false
+    }
+    runtimeOnlyNonPublishable('com.github.GTNewHorizons:Angelica:2.2.51:dev') {
+        transitive = false
+    }
+    runtimeOnlyNonPublishable('ganymedes01.etfuturum:Et-Futurum-Requiem:2.7.8-GTNH:dev') {
+        transitive = false
+    }
+    runtimeOnlyNonPublishable('com.ntnewhorizons.podzol:Podzol:1.0.1:dev') {
+        transitive = false
+    }
+    runtimeOnlyNonPublishable('com.github.GTNewHorizons:ServerUtilities:2.5.12:dev') {
         transitive = false
     }
 }

@@ -26,6 +26,7 @@ public class NetworkPlacerClient {
 	private static World previewWorld;
 	private static Block previewBlock;
 	private static NBTTagCompound previewSelection;
+	private static int previewTargetX, previewTargetY, previewTargetZ, previewTargetSide;
 	private static long previewTick;
 
 	public static void preview(ItemStack stack, EntityPlayer player) {
@@ -48,28 +49,45 @@ public class NetworkPlacerClient {
 		int side = mop.sideHit;
 
 		NBTTagCompound nbt = stack.stackTagCompound;
+		if(nbt.hasKey("nw_dim") && nbt.getInteger("nw_dim") != world.provider.dimensionId) {
+			clear();
+			return;
+		}
+
+		Block block = NetworkPlacer.blockOf(stack);
+		long tick = world.getTotalWorldTime();
+		// Include the selection, aim and world. Periodically refresh for obstacles
+		// placed/removed while aiming at the same block.
+		boolean sameTarget = previewWorld == world && previewBlock == block
+				&& mop.blockX == previewTargetX && mop.blockY == previewTargetY && mop.blockZ == previewTargetZ && side == previewTargetSide
+				&& nbt.equals(previewSelection);
+		if(sameTarget && tick >= previewTick && tick - previewTick < 10) return;
+		previewWorld = world;
+		previewBlock = block;
+		previewSelection = (NBTTagCompound) nbt.copy();
+		previewTargetX = mop.blockX;
+		previewTargetY = mop.blockY;
+		previewTargetZ = mop.blockZ;
+		previewTargetSide = side;
+		previewTick = tick;
+
 		int sx = nbt.getInteger("nw_x");
 		int sy = nbt.getInteger("nw_y");
 		int sz = nbt.getInteger("nw_z");
 		int meta = nbt.getInteger("nw_meta");
 		int fluid = nbt.getInteger("nw_itemFluid") > 0 ? nbt.getInteger("nw_itemFluid") : nbt.getInteger("nw_fluid");
+		if(fluid <= 0) {
+			TileEntity endTe = world.getTileEntity(mop.blockX, mop.blockY, mop.blockZ);
+			if(endTe instanceof TileEntityPipeBaseNT) fluid = ((TileEntityPipeBaseNT) endTe).getType().getID();
+		}
 
-		Block block = NetworkPlacer.blockOf(stack);
-		boolean targetChanged = RenderOverhead.targetChanged(mop, player.rotationYaw, side);
-		long tick = world.getTotalWorldTime();
-		// Include the selection and world, not just the aim. Periodically refresh for
-		// obstacles placed/removed while aiming at the same block.
-		if(!targetChanged && previewWorld == world && previewBlock == block && nbt.equals(previewSelection)
-				&& tick >= previewTick && tick - previewTick < 10) return;
-		previewWorld = world;
-		previewBlock = block;
-		previewSelection = (NBTTagCompound) nbt.copy();
-		previewTick = tick;
 		BlockPos end = NetworkPlacer.placePos(world, block, mop.blockX, mop.blockY, mop.blockZ, side);
-		List<BlockPos> path = NetworkPlacer.calcRoute(world, sx, sy, sz, end.getX(), end.getY(), end.getZ(), 0);
+		List<BlockPos> path = NetworkPlacer.calcRoute(world, sx, sy, sz, end.getX(), end.getY(), end.getZ());
 
 		if(path == null) {
-			clear();
+			// Clear only the rendered ghost, keeping the cache entry so an unreachable
+			// target doesn't re-run a full A* search every client tick.
+			RenderOverhead.clearActionPreview();
 			return;
 		}
 
@@ -91,44 +109,53 @@ public class NetworkPlacerClient {
 
 		WorldInAJar wiaj = new WorldInAJar(maxX - minX + 2, maxY - minY + 2, maxZ - minZ + 2);
 		List<TileEntity> nodes = new ArrayList<>();
-		boolean success = true;
+		int sSide = nbt.getInteger("nw_side");
 
 		for(BlockPos pos : path) {
-			Block existing = world.getBlock(pos.getX(), pos.getY(), pos.getZ());
 			TileEntity te = null;
 
-			if(existing.isReplaceable(world, pos.getX(), pos.getY(), pos.getZ())) {
-				int lx = pos.getX() - minX;
-				int ly = pos.getY() - minY;
-				int lz = pos.getZ() - minZ;
-				int placed = NetworkPlacer.placedMeta(world, player, block, meta, pos.getX(), pos.getY(), pos.getZ(), nbt.getInteger("nw_side"));
-				wiaj.setBlock(lx, ly, lz, block, placed);
+			int lx = pos.getX() - minX;
+			int ly = pos.getY() - minY;
+			int lz = pos.getZ() - minZ;
+			int placed = NetworkPlacer.placedMeta(world, player, block, meta, pos.getX(), pos.getY(), pos.getZ(), sSide);
+			wiaj.setBlock(lx, ly, lz, block, placed);
 
-				try {
-					te = block.createTileEntity(null, placed);
-					if(te != null) {
-						if(te instanceof TileEntityPipeBaseNT && fluid > 0) {
-							NBTTagCompound tileData = new NBTTagCompound();
-							te.writeToNBT(tileData);
-							tileData.setInteger("type", fluid);
-							te.readFromNBT(tileData);
-						}
-						te.xCoord = pos.getX();
-						te.yCoord = pos.getY();
-						te.zCoord = pos.getZ();
-						te.blockMetadata = placed;
-						te.blockType = block;
-						wiaj.setTileEntity(lx, ly, lz, te);
+			try {
+				te = block.createTileEntity(null, placed);
+				if(te != null) {
+					if(te instanceof TileEntityPipeBaseNT && fluid > 0) {
+						NBTTagCompound tileData = new NBTTagCompound();
+						te.writeToNBT(tileData);
+						tileData.setInteger("type", fluid);
+						te.readFromNBT(tileData);
 					}
-				} catch(Exception ex) { }
-			} else {
-				success = false;
-			}
+					te.xCoord = pos.getX();
+					te.yCoord = pos.getY();
+					te.zCoord = pos.getZ();
+					te.blockMetadata = placed;
+					te.blockType = block;
+					wiaj.setTileEntity(lx, ly, lz, te);
+				}
+			} catch(Exception ex) { }
 
 			nodes.add(te);
 		}
 
 		for(TileEntity te : nodes) if(te != null) te.setWorldObj(world);
+
+		NetworkPlacer.skipOccupiedEnds(world, path);
+		boolean success = !path.isEmpty() && path.size() <= NetworkPlacer.count(player, stack);
+		if(success) {
+			for(BlockPos pos : path) {
+				if(!player.canPlayerEdit(pos.getX(), pos.getY(), pos.getZ(), sSide, stack)
+						|| !world.blockExists(pos.getX(), pos.getY(), pos.getZ())
+						|| !world.getBlock(pos.getX(), pos.getY(), pos.getZ()).isReplaceable(world, pos.getX(), pos.getY(), pos.getZ())
+						|| !world.canPlaceEntityOnSide(block, pos.getX(), pos.getY(), pos.getZ(), false, sSide, null, stack)) {
+					success = false;
+					break;
+				}
+			}
+		}
 
 		RenderOverhead.setActionPreview(wiaj, minX, minY, minZ, success);
 	}

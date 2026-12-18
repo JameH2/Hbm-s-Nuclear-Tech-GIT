@@ -52,7 +52,7 @@ public class HazardTypeGlitch extends HazardTypeBase{
 			if(item != null) {
 				list.add(new ItemStack(item).getDisplayName());
 			} else {
-				list.add((EnumChatFormatting.RED) + I18nUtil.resolveKey("desc.item.glitch.trace", r));
+				list.add((EnumChatFormatting.RED) + "STACKTRACE0x00" + r);
 			}
 		}
 	}

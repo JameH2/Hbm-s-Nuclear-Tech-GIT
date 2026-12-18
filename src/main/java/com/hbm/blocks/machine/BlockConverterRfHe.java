@@ -52,7 +52,7 @@ public class BlockConverterRfHe extends BlockContainer implements ILookOverlay, 
 		TileEntityConverterRfHe converter = (TileEntityConverterRfHe) tile;
 		List<String> text = new ArrayList<>();
 
-		text.add((EnumChatFormatting.GREEN) + "-> " + EnumChatFormatting.RESET + I18nUtil.resolveKey("overlay.converter_rf_he.rf", BobMathUtil.getShortNumber(converter.getEnergyStored(ForgeDirection.UNKNOWN))));
+		text.add((EnumChatFormatting.GREEN) + "-> " + EnumChatFormatting.RESET + BobMathUtil.getShortNumber(converter.getEnergyStored(ForgeDirection.UNKNOWN)) + "RF");
 		text.add((EnumChatFormatting.RED) + "<- " + EnumChatFormatting.RESET + ("" + (BobMathUtil.getShortNumber(converter.getPower())) + "HE"));
 
 		text.add(I18nUtil.resolveKey("overlay.converter.max_buffer", BobMathUtil.getShortNumber(converter.getMaxPower())));

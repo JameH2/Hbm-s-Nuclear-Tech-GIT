@@ -22,7 +22,7 @@ public class CommandDebugChunkLoad extends CommandBase {
 
 	@Override
 	public String getCommandUsage(ICommandSender sender) {
-		return "commands.debug_chunk_load.usage";
+		return "/ntmloadchunk <x> <z>";
 	}
 
 	@Override

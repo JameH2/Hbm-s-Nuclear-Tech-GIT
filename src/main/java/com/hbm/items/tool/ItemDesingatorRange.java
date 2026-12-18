@@ -23,8 +23,8 @@ public class ItemDesingatorRange extends Item implements IDesignatorItem {
 	public void addInformation(ItemStack itemstack, EntityPlayer player, List list, boolean bool) {
 		if(itemstack.stackTagCompound != null) {
 			list.add(I18nUtil.resolveKey("item.desingator.target"));
-			list.add(I18nUtil.resolveKey("item.tele_link.x", itemstack.stackTagCompound.getInteger("xCoord")));
-			list.add(I18nUtil.resolveKey("item.tele_link.z", itemstack.stackTagCompound.getInteger("zCoord")));
+			list.add("X: " + itemstack.stackTagCompound.getInteger("xCoord"));
+			list.add("Z: " + itemstack.stackTagCompound.getInteger("zCoord"));
 		} else {
 			list.add(I18nUtil.resolveKey("item.desingator.unset"));
 		}

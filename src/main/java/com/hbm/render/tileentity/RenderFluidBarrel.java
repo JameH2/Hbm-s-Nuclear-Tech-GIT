@@ -46,6 +46,7 @@ public class RenderFluidBarrel extends TileEntitySpecialRenderer {
 				else if(te.getBlockType() == ModBlocks.barrel_steel) bindTexture(ResourceManager.barrel_steel_tex);
 				else if(te.getBlockType() == ModBlocks.barrel_tcalloy) bindTexture(ResourceManager.barrel_tcalloy_tex);
 				else if(te.getBlockType() == ModBlocks.barrel_antimatter) bindTexture(ResourceManager.barrel_antimatter_tex);
+				else if(te.getBlockType() == ModBlocks.barrel_dev) bindTexture(ResourceManager.barrel_dev_tex);
 
 				if(Library.canConnectFluid(te.getWorldObj(), cx + 1, cy, cz, Library.POS_X, type)) {
 					GL11.glTranslatef(0.0F, -0.5F, 0.0F);

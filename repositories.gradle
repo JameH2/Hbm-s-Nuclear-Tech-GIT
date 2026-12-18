@@ -4,6 +4,10 @@ repositories {
         url = 'https://nexus.gtnewhorizons.com/repository/public/'
     }
     maven {
+        name = 'NTNH'
+        url = 'https://maven.ntnewhorizons.com/releases/'
+    }
+    maven {
         name = 'Blerg'
         url = 'https://maven.ntmr.dev/proxy/'
     }

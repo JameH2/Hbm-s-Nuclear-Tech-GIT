@@ -967,6 +967,7 @@ public class ModBlocks {
 	public static Block barrel_steel;
 	public static Block barrel_tcalloy;
 	public static Block barrel_antimatter;
+	public static Block barrel_dev;
 
 	public static Block machine_transformer;
 
@@ -2293,6 +2294,7 @@ public class ModBlocks {
 		barrel_steel = new BlockFluidBarrel(Material.iron, 16_000).setBlockName("barrel_steel").setStepSound(Block.soundTypeMetal).setHardness(2.0F).setResistance(5.0F).setCreativeTab(MainRegistry.machineTab).setBlockTextureName(RefStrings.MODID + ":barrel_steel");
 		barrel_tcalloy = new BlockFluidBarrel(Material.iron, 24_000).setBlockName("barrel_tcalloy").setStepSound(Block.soundTypeMetal).setHardness(2.0F).setResistance(5.0F).setCreativeTab(MainRegistry.machineTab).setBlockTextureName(RefStrings.MODID + ":barrel_tcalloy");
 		barrel_antimatter = new BlockFluidBarrel(Material.iron, 16_000).setBlockName("barrel_antimatter").setStepSound(Block.soundTypeMetal).setHardness(2.0F).setResistance(5.0F).setCreativeTab(MainRegistry.machineTab).setBlockTextureName(RefStrings.MODID + ":barrel_antimatter");
+		barrel_dev = new BlockFluidBarrel(Material.iron, 21_420_80085).setBlockName("barrel_dev").setStepSound(Block.soundTypeMetal).setBlockUnbreakable().setResistance(6000000.0F).setCreativeTab(MainRegistry.machineTab).setBlockTextureName(RefStrings.MODID + ":barrel_dev");
 
 		machine_transformer = new MachineTransformer(Material.iron).setBlockName("machine_transformer").setHardness(5.0F).setResistance(10.0F).setCreativeTab(MainRegistry.machineTab).setBlockTextureName(RefStrings.MODID + ":machine_transformer_iron");
 
@@ -3811,6 +3813,7 @@ public class ModBlocks {
 		registerFluidStorage(barrel_steel, 16000);
 		registerFluidStorage(barrel_tcalloy, 24000);
 		registerFluidStorage(barrel_antimatter, 16000);
+		registerFluidStorage(barrel_dev, 21_420_80085);
 		register(machine_battery_socket);
 		register(machine_battery_redd);
 		register(machine_battery_potato);

@@ -39,7 +39,7 @@ public class GUICoreReceiver extends GuiInfoContainer {
 		this.fontRendererObj.drawString(name, this.xSize / 2 - this.fontRendererObj.getStringWidth(name) / 2, 6, 4210752);
 
 		this.fontRendererObj.drawString(I18nUtil.resolveKey("info.template_in"), 40, 25, 0xFF7F7F);
-		this.fontRendererObj.drawString(I18nUtil.resolveKey("gui.core_receiver.spk", BobMathUtil.getShortNumber(receiver.joules)), 50, 35, 0xFF7F7F);
+		this.fontRendererObj.drawString(BobMathUtil.getShortNumber(receiver.joules) + "Spk", 50, 35, 0xFF7F7F);
 		this.fontRendererObj.drawString(I18nUtil.resolveKey("info.template_out"), 40, 45, 0xFF7F7F);
 		this.fontRendererObj.drawString(("" + (BobMathUtil.getShortNumber(receiver.joules * 5000)) + "HE"), 50, 55, 0xFF7F7F);
 

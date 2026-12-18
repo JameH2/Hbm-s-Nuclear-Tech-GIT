@@ -85,9 +85,9 @@ public class ItemReactorSensor extends Item {
 	@Override
 	public void addInformation(ItemStack itemstack, EntityPlayer player, List list, boolean bool) {
 		if (itemstack.stackTagCompound != null) {
-			list.add(I18nUtil.resolveKey("item.reactor_sensor.x", itemstack.stackTagCompound.getInteger("x")));
-			list.add(I18nUtil.resolveKey("item.reactor_sensor.y", itemstack.stackTagCompound.getInteger("y")));
-			list.add(I18nUtil.resolveKey("item.reactor_sensor.z", itemstack.stackTagCompound.getInteger("z")));
+			list.add("x: " + itemstack.stackTagCompound.getInteger("x"));
+			list.add("y: " + itemstack.stackTagCompound.getInteger("y"));
+			list.add("z: " + itemstack.stackTagCompound.getInteger("z"));
 		} else {
 			list.add(I18nUtil.resolveKey("item.reactor_sensor.noReactor"));
 		}

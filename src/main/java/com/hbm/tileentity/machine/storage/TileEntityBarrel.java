@@ -175,7 +175,7 @@ public class TileEntityBarrel extends TileEntityMachineBase implements SimpleCom
 		Block b = this.getBlockType();
 
 		//for when you fill antimatter into a matter tank
-		if(b != ModBlocks.barrel_antimatter && tank.getTankType().isAntimatter()) {
+		if(b != ModBlocks.barrel_antimatter && b != ModBlocks.barrel_dev && tank.getTankType().isAntimatter()) {
 			worldObj.func_147480_a(xCoord, yCoord, zCoord, false);
 			worldObj.newExplosion(null, xCoord + 0.5, yCoord + 0.5, zCoord + 0.5, 5, true, true);
 		}

@@ -54,7 +54,7 @@ public class BlockConverterHeRf extends BlockContainer implements ILookOverlay, 
 		List<String> text = new ArrayList<>();
 
 		text.add((EnumChatFormatting.GREEN) + "-> " + EnumChatFormatting.RESET + ("" + (BobMathUtil.getShortNumber(converter.getPower())) + "HE"));
-		text.add((EnumChatFormatting.RED) + "<- " + EnumChatFormatting.RESET + I18nUtil.resolveKey("overlay.converter_he_rf.rf", BobMathUtil.getShortNumber(converter.getEnergyStored(ForgeDirection.UNKNOWN))));
+		text.add((EnumChatFormatting.RED) + "<- " + EnumChatFormatting.RESET + BobMathUtil.getShortNumber(converter.getEnergyStored(ForgeDirection.UNKNOWN)) + "RF");
 
 		text.add(I18nUtil.resolveKey("overlay.converter.max_buffer", BobMathUtil.getShortNumber(converter.getMaxPower())));
 		text.add(I18nUtil.resolveKey("overlay.converter_he_rf.priority", EnumChatFormatting.YELLOW + I18nUtil.resolveKey("gui.connection_priority." + converter.getPriority().name().toLowerCase(Locale.ROOT)) + EnumChatFormatting.RESET));

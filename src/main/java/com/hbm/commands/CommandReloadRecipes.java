@@ -24,7 +24,7 @@ public class CommandReloadRecipes extends CommandBase {
 
 	@Override
 	public String getCommandUsage(ICommandSender sender) {
-		return "commands.reload_recipes.usage";
+		return "/ntmreload";
 	}
 
 	@Override

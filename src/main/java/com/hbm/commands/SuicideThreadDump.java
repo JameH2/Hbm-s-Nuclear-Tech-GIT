@@ -32,7 +32,7 @@ public class SuicideThreadDump extends CommandBase {
 
 	@Override
 	public String getCommandUsage(ICommandSender sender) {
-		return "commands.suicide_thread_dump.usage";
+		return "/dumpthreadsandcrashgame [dump/crash]";
 	}
 
 	@Override

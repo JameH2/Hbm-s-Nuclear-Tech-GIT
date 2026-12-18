@@ -45,11 +45,11 @@ public class ItemFluidIcon extends Item {
 				list.add(("" + (getQuantity(stack)) + "mB"));
 			} else if(getAtmospheres(stack) > 0) {
 				double pressure = BobMathUtil.roundDecimal(getAtmospheres(stack), 3);
-				list.add(I18nUtil.resolveKey("item.fluid_icon.atmospheres", pressure));
+				list.add("" + pressure + "atm");
 			}
 
 			if(getPressure(stack) > 0) {
-				list.add(EnumChatFormatting.RED + "" + I18nUtil.resolveKey("item.fluid_icon.pressure", getPressure(stack) + "PU"));
+				list.add(EnumChatFormatting.RED + "" + getPressure(stack) + "PU");
 				list.add((BobMathUtil.getBlink() ? EnumChatFormatting.RED : EnumChatFormatting.DARK_RED) + I18nUtil.resolveKey("item.fluid_icon.pressurized"));
 			}
 		}

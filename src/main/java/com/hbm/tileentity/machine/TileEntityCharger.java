@@ -170,7 +170,7 @@ public class TileEntityCharger extends TileEntityLoadedBase implements IEnergyRe
 
 		if(stack.getItem() instanceof IBatteryItem) {
 			IBatteryItem battery = (IBatteryItem) stack.getItem();
-			return Math.min(battery.getMaxCharge(stack) - battery.getCharge(stack), battery.getChargeRate(stack));
+			return Math.max(0, Math.min(battery.getMaxCharge(stack) - battery.getCharge(stack), battery.getChargeRate(stack)));
 		}
 
 		if(AE2Compat.isEnergyStorage(stack)) {
@@ -187,8 +187,9 @@ public class TileEntityCharger extends TileEntityLoadedBase implements IEnergyRe
 			IBatteryItem battery = (IBatteryItem) stack.getItem();
 			long toCharge = Math.min(battery.getMaxCharge(stack) - battery.getCharge(stack), battery.getChargeRate(stack));
 			toCharge = Math.min(toCharge, Math.max(power / 5, 1));
+			if(toCharge <= 0) return power;
 			battery.chargeBattery(stack, toCharge);
-			if(toCharge > 0) lastOp = 4;
+			lastOp = 4;
 			return power - toCharge;
 		}
 

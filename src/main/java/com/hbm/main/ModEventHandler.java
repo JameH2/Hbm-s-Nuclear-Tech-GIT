@@ -202,6 +202,7 @@ import net.minecraftforge.event.world.BlockEvent.PlaceEvent;
 import net.minecraftforge.event.world.ChunkEvent;
 import net.minecraftforge.event.world.ExplosionEvent;
 import net.minecraftforge.event.world.WorldEvent;
+import net.minecraft.util.ChatComponentText;
 import net.minecraft.util.ChatComponentTranslation;
 
 @Spaghetti("fuck")
@@ -1667,7 +1668,7 @@ public class ModEventHandler {
 		}
 
 		if(parameters.length < 1 || parameters.length > 2) {
-			sender.addChatMessage(new ChatComponentTranslation("commands.weather.usage"));
+			sender.addChatMessage(new ChatComponentText("/weather <rain/thunder/clear> <duration>"));
 			return;
 		}
 
@@ -1695,7 +1696,7 @@ public class ModEventHandler {
 			weather.forceThunder(duration);
 			CommandBase.func_152373_a(sender, command, "commands.weather.thunder", new Object[0]);
 		} else {
-			sender.addChatMessage(new ChatComponentTranslation("commands.weather.usage"));
+			sender.addChatMessage(new ChatComponentText("/weather <rain/thunder/clear> <duration>"));
 			return;
 		}
 

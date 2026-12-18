@@ -6,6 +6,7 @@ import java.util.Map;
 
 import com.hbm.main.MainRegistry;
 import net.minecraft.item.ItemStack;
+import net.minecraft.util.EnumChatFormatting;
 import net.minecraft.nbt.NBTTagCompound;
 
 public class I18nUtil {
@@ -29,6 +30,27 @@ public class I18nUtil {
 		LEGACY_STORED_KEYS.put("bobmazon.offer.lead_pipe", "bobmazon.offer.leadPipe");
 		LEGACY_STORED_KEYS.put("item.kit_custom.fusion_man.name", "item.kit_custom.fusionMan.name");
 		LEGACY_STORED_KEYS.put("item.kit_custom.fusion_man.lore", "item.kit_custom.fusionMan.lore");
+	}
+
+	private static final Map<String, EnumChatFormatting> STORED_NAME_COLORS = new HashMap<String, EnumChatFormatting>();
+
+	static {
+		STORED_NAME_COLORS.put("item.meteorite.starBlaster", EnumChatFormatting.BLUE);
+		STORED_NAME_COLORS.put("missile.preset.lilBub", EnumChatFormatting.DARK_PURPLE);
+		STORED_NAME_COLORS.put("missile.preset.longBoy", EnumChatFormatting.DARK_PURPLE);
+		STORED_NAME_COLORS.put("missile.preset.uncleKim", EnumChatFormatting.DARK_PURPLE);
+		STORED_NAME_COLORS.put("missile.preset.stealthyShark", EnumChatFormatting.DARK_PURPLE);
+		STORED_NAME_COLORS.put("missile.preset.politeLad", EnumChatFormatting.DARK_PURPLE);
+		STORED_NAME_COLORS.put("missile.preset.nervMissile", EnumChatFormatting.DARK_PURPLE);
+		STORED_NAME_COLORS.put("missile.preset.trottyRocket", EnumChatFormatting.GREEN);
+		STORED_NAME_COLORS.put("missile.preset.hightowerMissile", EnumChatFormatting.GREEN);
+		STORED_NAME_COLORS.put("missile.preset.auntieBlackjack", EnumChatFormatting.RED);
+	}
+
+	public static String getStoredName(ItemStack stack) {
+		String key = getStoredKey(stack, ITEM_NAME_KEY);
+		EnumChatFormatting color = STORED_NAME_COLORS.get(key);
+		return color != null ? color + resolveKey(key) + EnumChatFormatting.RESET : resolveKey(key);
 	}
 
 	public static String getStoredKey(ItemStack stack, String tag) {

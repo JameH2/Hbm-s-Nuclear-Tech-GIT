@@ -32,8 +32,8 @@ public class ItemDesingatorManual extends Item implements IDesignatorItem, IGUIP
 	public void addInformation(ItemStack stack, EntityPlayer player, List list, boolean bool) {
 		if(stack.stackTagCompound != null) {
 			list.add(I18nUtil.resolveKey("item.desingator.target"));
-			list.add(I18nUtil.resolveKey("item.tele_link.x", stack.stackTagCompound.getInteger("xCoord")));
-			list.add(I18nUtil.resolveKey("item.tele_link.z", stack.stackTagCompound.getInteger("zCoord")));
+			list.add("X: " + stack.stackTagCompound.getInteger("xCoord"));
+			list.add("Z: " + stack.stackTagCompound.getInteger("zCoord"));
 		} else {
 			list.add(I18nUtil.resolveKey("item.desingator.unset"));
 		}

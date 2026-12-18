@@ -10,7 +10,6 @@ import org.lwjgl.opengl.GL11;
 
 import com.hbm.inventory.fluid.FluidType;
 import com.hbm.inventory.fluid.Fluids;
-import com.hbm.items.ModItems;
 import com.hbm.items.machine.ItemFluidIDMulti;
 import com.hbm.lib.RefStrings;
 import com.hbm.packet.PacketDispatcher;
@@ -56,7 +55,7 @@ public class GUIScreenFluid extends GuiScreen {
 
 	@Override
 	public void updateScreen() {
-		if(player.getHeldItem() == null || player.getHeldItem().getItem() != ModItems.fluid_identifier_multi)
+		if(player.getHeldItem() == null || !(player.getHeldItem().getItem() instanceof ItemFluidIDMulti))
 			player.closeScreen();
 	}
 
@@ -74,7 +73,7 @@ public class GUIScreenFluid extends GuiScreen {
 		this.search.setFocused(true);
 
 		ItemStack heldItem = player.getHeldItem();
-		if(heldItem != null && heldItem.getItem() == ModItems.fluid_identifier_multi) {
+		if(heldItem != null && heldItem.getItem() instanceof ItemFluidIDMulti) {
 			this.primary = ItemFluidIDMulti.getType(heldItem, true);
 			this.secondary = ItemFluidIDMulti.getType(heldItem, false);
 			

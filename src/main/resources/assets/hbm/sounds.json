@@ -407,6 +407,8 @@
 	"entity.rocketFlyLight": {"category": "player", "sounds": [{"name": "entity/rocketFlyLight", "stream": false}]},
 	"entity.rocketIgnition": {"category": "player", "sounds": [{"name": "entity/rocketIgnition", "stream": false}]},
 	"entity.rocketStage": {"category": "player", "sounds": [{"name": "entity/rocketStage", "stream": false}]},
+	"entity.pipefail": {"category": "player", "sounds": [{"name": "entity/pipefail", "stream": false}]},
+	"entity.pipefail_rubber": {"category": "player", "sounds": [{"name": "entity/pipefail_rubber", "stream": false}]},
 	"entity.bfatalk": {"category": "player", "sounds": [{"name": "entity/bfa_talk", "stream": false}]},
 	"entity.bfashoot": {"category": "player", "sounds": [{"name": "entity/bfa_shoot", "stream": false}]},
 	"entity.massScream": {"category": "hostile", "sounds": [{"name": "entity/massScream", "stream": false}]},

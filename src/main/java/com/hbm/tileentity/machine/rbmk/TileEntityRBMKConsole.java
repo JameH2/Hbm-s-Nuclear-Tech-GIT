@@ -481,7 +481,7 @@ public class TileEntityRBMKConsole extends TileEntityMachineBase implements ICon
 				}
 
 			case CONTROL_AUTO:
-				stats.add(EnumChatFormatting.YELLOW + I18nUtil.resolveKey("rbmk.control.level", ((int)((this.data.getDouble("level") * 100D))) + "%"));
+				stats.add(EnumChatFormatting.YELLOW + "" + (int) (this.data.getDouble("level") * 100D) + "%");
 				break;
 
 			case HEATEX:

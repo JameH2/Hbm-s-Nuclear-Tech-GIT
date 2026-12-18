@@ -299,13 +299,7 @@ public class GuiWorldInAJar extends GuiScreen {
 		GL11.glShadeModel(GL11.GL_SMOOTH);
 		Tessellator.instance.startDrawingQuads();
 		
-		for(int x = 0; x < jarScript.world.sizeX; x++) {
-			for(int y = 0; y < jarScript.world.sizeY; y++) {
-				for(int z = 0; z < jarScript.world.sizeZ; z++) {
-					renderer.renderBlockByRenderType(jarScript.world.getBlock(x, y, z), x, y, z);
-				}
-			}
-		}
+		jarScript.world.forEachBlock((x, y, z, block) -> renderer.renderBlockByRenderType(block, x, y, z));
 		
 		Tessellator.instance.draw();
 		GL11.glShadeModel(GL11.GL_FLAT);

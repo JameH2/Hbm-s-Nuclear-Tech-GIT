@@ -73,9 +73,9 @@ public class ItemTeleLink extends Item {
 	@Override
 	public void addInformation(ItemStack itemstack, EntityPlayer player, List list, boolean bool) {
 		if (itemstack.stackTagCompound != null) {
-			list.add(I18nUtil.resolveKey("item.tele_link.x", itemstack.stackTagCompound.getInteger("x")));
-			list.add(I18nUtil.resolveKey("item.tele_link.y", itemstack.stackTagCompound.getInteger("y")));
-			list.add(I18nUtil.resolveKey("item.tele_link.z", itemstack.stackTagCompound.getInteger("z")));
+			list.add("X: " + itemstack.stackTagCompound.getInteger("x"));
+			list.add("Y: " + itemstack.stackTagCompound.getInteger("y"));
+			list.add("Z: " + itemstack.stackTagCompound.getInteger("z"));
 			list.add(I18nUtil.resolveKey("item.tele_link.dimension", itemstack.stackTagCompound.getInteger("dim")));
 		} else {
 			list.add(EnumChatFormatting.RED + I18nUtil.resolveKey("item.tele_link.noExit"));

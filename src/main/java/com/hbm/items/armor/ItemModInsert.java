@@ -58,7 +58,7 @@ public class ItemModInsert extends ItemArmorMod {
 		if(this == ModItems.insert_polonium)
 			list.add(EnumChatFormatting.DARK_RED + "+100 RAD/s");
 
-		list.add(I18nUtil.resolveKey("item.mod_insert.durability", (stack.getMaxDamage() - stack.getItemDamage()), stack.getMaxDamage() + "HP"));
+		list.add((stack.getMaxDamage() - stack.getItemDamage()) + "/" + stack.getMaxDamage() + "HP");
 
 		list.add("");
 		super.addInformation(stack, player, list, bool);
@@ -83,7 +83,7 @@ public class ItemModInsert extends ItemArmorMod {
 
 		String join = String.join(" / ", desc);
 
-		list.add(EnumChatFormatting.DARK_PURPLE + "  " + I18nUtil.resolveKey("item.mod_insert.summary", stack.getDisplayName(), join, (stack.getMaxDamage() - stack.getItemDamage()) + "HP"));
+		list.add(EnumChatFormatting.DARK_PURPLE + "  " + stack.getDisplayName() + " (" + join + " / " + (stack.getMaxDamage() - stack.getItemDamage()) + "HP)");
 	}
 
 	@Override

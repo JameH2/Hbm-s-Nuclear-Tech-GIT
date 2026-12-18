@@ -18,7 +18,7 @@ public class CommandReapNetworks extends CommandBase {
 
 	@Override
 	public String getCommandUsage(ICommandSender sender) {
-		return "commands.reap_networks.usage";
+		return "/ntmreapnetworks";
 	}
 
 	@Override

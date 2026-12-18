@@ -23,6 +23,22 @@ import net.minecraft.world.World;
 public class ItemModRecord extends ItemRecord {
 
 	private static final Map modRecords = new HashMap();
+	private static final Map<String, String> TITLES = new HashMap<String, String>();
+
+	static {
+		TITLES.put("lc", "Valve - Diabolic Adrenaline Guitar/Lambda Core");
+		TITLES.put("ss", "Valve - Sector Sweep");
+		TITLES.put("vc", "Valve - Vortal Combat");
+		TITLES.put("glass", "? ? ?");
+		TITLES.put("bf", "Sowth - Balefire Ballet");
+		TITLES.put("box", "Bufka2011 - Space in a Box");
+		TITLES.put("city", "Bufka2011 - Night City");
+		TITLES.put("revenge", "Bufka2011 - Revenge");
+		TITLES.put("tarnished", "Bufka2011 - Tarnished Light");
+		TITLES.put("el", "DUODEC - Ethereal");
+		TITLES.put("gp", "DUODEC - Goop");
+		TITLES.put("gs", "DUODEC - GODSPEEEEEEEEEEEEEED");
+	}
 	public final String recordName;
 
 	public ItemModRecord(String string) {
@@ -60,7 +76,7 @@ public class ItemModRecord extends ItemRecord {
 	@Override
 	@SideOnly(Side.CLIENT)
 	public String getRecordNameLocal() {
-		return StatCollector.translateToLocal("item.record." + this.recordName + ".desc");
+		return TITLES.containsKey(recordName) ? TITLES.get(recordName) : recordName;
 	}
 
 	/**

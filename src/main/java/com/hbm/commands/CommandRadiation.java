@@ -17,7 +17,7 @@ public class CommandRadiation extends CommandBase {
 
 	@Override
 	public String getCommandUsage(ICommandSender sender) {
-		return "commands.radiation.usage";
+		return "/ntmrad <set/clear>";
 	}
 
 	@Override

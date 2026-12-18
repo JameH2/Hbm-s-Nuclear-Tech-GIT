@@ -52,7 +52,7 @@ public class BlockFluidBarrel extends BlockContainer implements ITooltipProvider
 
 	public boolean canStore(FluidType type) {
 		if(type == null || type == Fluids.NONE || this == ModBlocks.barrel_corroded) return false;
-		if(type.isAntimatter()) return this == ModBlocks.barrel_antimatter;
+		if(type.isAntimatter()) return this == ModBlocks.barrel_antimatter || this == ModBlocks.barrel_dev;
 		if(this == ModBlocks.barrel_plastic && (type.isCorrosive() || type.isHot())) return false;
 		return true;
 	}
@@ -259,6 +259,13 @@ public class BlockFluidBarrel extends BlockContainer implements ITooltipProvider
 			list.add((EnumChatFormatting.GREEN) + I18nUtil.resolveKey("desc.misc.tank.hotFluids"));
 			list.add((EnumChatFormatting.GREEN) + I18nUtil.resolveKey("desc.misc.tank.strongCorrosives"));
 			list.add((EnumChatFormatting.YELLOW) + I18nUtil.resolveKey("desc.misc.tank.noAntimatter"));
+		}
+
+		if(this == ModBlocks.barrel_dev) {
+			list.add((EnumChatFormatting.AQUA) + I18nUtil.resolveKey("tile.fluid_barrel.capacity", "2,142,080,085mB"));
+			list.add((EnumChatFormatting.GREEN) + I18nUtil.resolveKey("desc.misc.tank.hotFluids"));
+			list.add((EnumChatFormatting.GREEN) + I18nUtil.resolveKey("desc.misc.tank.strongCorrosives"));
+			list.add((EnumChatFormatting.GREEN) + I18nUtil.resolveKey("desc.misc.tank.antimatter"));
 		}
 	}
 }

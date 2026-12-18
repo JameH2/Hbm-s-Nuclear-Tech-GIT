@@ -113,16 +113,16 @@ public class ItemPolaroid extends Item implements IBauble, IBaubleExpanded {
 			list.add(I18nUtil.resolveKey("item.polaroid.streaks"));
 			break;
 		case 13:
-			list.add(I18nUtil.resolveKey("item.polaroid.quadrant", 1));
+			list.add("Q1");
 			break;
 		case 14:
-			list.add(I18nUtil.resolveKey("item.polaroid.quadrant", 4));
+			list.add("Q4");
 			break;
 		case 15:
-			list.add(I18nUtil.resolveKey("item.polaroid.quadrant", 3));
+			list.add("Q3");
 			break;
 		case 16:
-			list.add(I18nUtil.resolveKey("item.polaroid.quadrant", 2));
+			list.add("Q2");
 			break;
 		case 17:
 			list.add(I18nUtil.resolveKey("item.polaroid.friends"));

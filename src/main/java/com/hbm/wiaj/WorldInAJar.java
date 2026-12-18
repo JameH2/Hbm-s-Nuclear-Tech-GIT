@@ -2,6 +2,7 @@ package com.hbm.wiaj;
 
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
+import gnu.trove.map.hash.TLongObjectHashMap;
 import net.minecraft.block.Block;
 import net.minecraft.init.Blocks;
 import net.minecraft.tileentity.TileEntity;
@@ -16,72 +17,125 @@ import net.minecraftforge.common.util.ForgeDirection;
  */
 public class WorldInAJar implements IBlockAccess {
 	
+	@FunctionalInterface
+	public interface BlockConsumer {
+		void accept(int x, int y, int z, Block block);
+	}
+
+	private static final class Cell {
+		Block block;
+		short meta;
+		TileEntity tile;
+
+		boolean isEmpty() {
+			return block == null && meta == 0 && tile == null;
+		}
+	}
+
+	private static final int MAX_COORD = 0x1FFFFF; // 21 bits per axis
+
 	public int sizeX;
 	public int sizeY;
 	public int sizeZ;
 	
 	public int lightlevel = 15;
 
-	private Block[][][] blocks;
-	private short[][][] meta;
-	private TileEntity[][][] tiles;
-	
+	private final TLongObjectHashMap<Cell> cells = new TLongObjectHashMap<>();
+	private int blockCount;
+
 	public WorldInAJar(int x, int y, int z) {
 		this.sizeX = x;
 		this.sizeY = y;
 		this.sizeZ = z;
-		
-		this.blocks = new Block[x][y][z];
-		this.meta = new short[x][y][z];
-		this.tiles = new TileEntity[x][y][z];
 	}
 	
 	public void nuke() {
-		
-		this.blocks = new Block[sizeX][sizeY][sizeZ];
-		this.meta = new short[sizeX][sizeY][sizeZ];
-		this.tiles = new TileEntity[sizeX][sizeY][sizeZ];
+		this.cells.clear();
+		this.blockCount = 0;
+	}
+
+	public boolean hasBlocks() {
+		return blockCount > 0;
+	}
+
+	public void forEachBlock(BlockConsumer consumer) {
+		if(blockCount == 0) return;
+
+		cells.forEachEntry((key, cell) -> {
+			if(cell.block != null) {
+				consumer.accept((int) ((key >>> 42) & MAX_COORD), (int) ((key >>> 21) & MAX_COORD), (int) (key & MAX_COORD), cell.block);
+			}
+			return true;
+		});
+	}
+
+	private boolean inBounds(int x, int y, int z) {
+		return x >= 0 && x < sizeX && y >= 0 && y < sizeY && z >= 0 && z < sizeZ && (x | y | z) <= MAX_COORD;
+	}
+
+	private static long packKey(int x, int y, int z) {
+		return ((long) x << 42) | ((long) y << 21) | (long) z;
 	}
 
 	@Override
 	public Block getBlock(int x, int y, int z) {
-		if(x < 0 || x >= sizeX || y < 0 || y >= sizeY || z < 0 || z >= sizeZ)
-			return Blocks.air;
-		
-		return this.blocks[x][y][z] != null ? this.blocks[x][y][z] : Blocks.air;
+		if(blockCount == 0 || !inBounds(x, y, z)) return Blocks.air;
+
+		Cell cell = cells.get(packKey(x, y, z));
+		return cell != null && cell.block != null ? cell.block : Blocks.air;
 	}
 	
 	public void setBlock(int x, int y, int z, Block b, int meta) {
-		if(x < 0 || x >= sizeX || y < 0 || y >= sizeY || z < 0 || z >= sizeZ)
-			return;
+		if(!inBounds(x, y, z)) return;
+		if(b == Blocks.air) b = null;
+		short m = (short) meta;
+		long key = packKey(x, y, z);
 
-		this.blocks[x][y][z] = b;
-		this.meta[x][y][z] = (short)meta;
+		Cell cell = cells.get(key);
+		if(cell == null) {
+			if(b == null && m == 0) return;
+			cell = new Cell();
+			cells.put(key, cell);
+		}
+
+		if(cell.block == null && b != null) blockCount++;
+		else if(cell.block != null && b == null) blockCount--;
+		cell.block = b;
+		cell.meta = m;
+		if(cell.isEmpty()) cells.remove(key);
 	}
 
 	@Override
 	public int getBlockMetadata(int x, int y, int z) {
-		if(x < 0 || x >= sizeX || y < 0 || y >= sizeY || z < 0 || z >= sizeZ)
-			return 0;
-		
-		return this.meta[x][y][z];
+		if(cells.isEmpty() || !inBounds(x, y, z)) return 0;
+
+		Cell cell = cells.get(packKey(x, y, z));
+		return cell != null ? cell.meta : 0;
 	}
 
 	//shaky, we may kick tile entities entirely and rely on outside-the-world tile actors for rendering
 	//might still come in handy for manipulating things using dummy tiles, like cable connections
 	@Override
 	public TileEntity getTileEntity(int x, int y, int z) {
-		if(x < 0 || x >= sizeX || y < 0 || y >= sizeY || z < 0 || z >= sizeZ)
-			return null;
-		
-		return this.tiles[x][y][z];
+		if(cells.isEmpty() || !inBounds(x, y, z)) return null;
+
+		Cell cell = cells.get(packKey(x, y, z));
+		return cell != null ? cell.tile : null;
 	}
 	
 	public void setTileEntity(int x, int y, int z, TileEntity tile) {
-		if(x < 0 || x >= sizeX || y < 0 || y >= sizeY || z < 0 || z >= sizeZ)
-			return;
-		
-		this.tiles[x][y][z] = tile;
+		if(!inBounds(x, y, z)) return;
+		long key = packKey(x, y, z);
+
+		Cell cell = cells.get(key);
+		if(cell == null) {
+			if(tile == null) return;
+			cell = new Cell();
+			cells.put(key, cell);
+		}
+
+		cell.tile = tile;
+		if(cell.isEmpty()) cells.remove(key);
 	}
 
 	//always render fullbright, if the situation requires it we could add a very rudimentary system that
@@ -100,7 +154,8 @@ public class WorldInAJar implements IBlockAccess {
 
 	@Override
 	public boolean isAirBlock(int x, int y, int z) {
-		return this.getBlock(x, y, z).isAir(this, x, y, z);
+		Block b = this.getBlock(x, y, z);
+		return b == Blocks.air || b.isAir(this, x, y, z);
 	}
 
 	//biomes don't matter to us, if the situation requires it we could implement a primitive biome mask
@@ -123,6 +178,7 @@ public class WorldInAJar implements IBlockAccess {
 
 	@Override
 	public boolean isSideSolid(int x, int y, int z, ForgeDirection side, boolean _default) {
-		return getBlock(x, y, z).isSideSolid(this, x, y, z, side);
+		Block b = getBlock(x, y, z);
+		return b != Blocks.air && b.isSideSolid(this, x, y, z, side);
 	}
 }

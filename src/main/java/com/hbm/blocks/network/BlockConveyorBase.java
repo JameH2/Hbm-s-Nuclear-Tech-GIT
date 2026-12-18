@@ -2,8 +2,12 @@ package com.hbm.blocks.network;
 
 import api.hbm.conveyor.IConveyorBelt;
 import com.hbm.blocks.ITooltipProvider;
+import com.hbm.entity.item.EntityBoatRubber;
+import com.hbm.entity.item.EntityMovingConveyorObject;
 import com.hbm.entity.item.EntityMovingItem;
+import com.hbm.entity.item.EntityTNTPrimedBase;
 import com.hbm.lib.RefStrings;
+import com.hbm.main.MainRegistry;
 import cpw.mods.fml.client.registry.RenderingRegistry;
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
@@ -11,9 +15,17 @@ import net.minecraft.block.Block;
 import net.minecraft.block.material.Material;
 import net.minecraft.client.renderer.texture.IIconRegister;
 import net.minecraft.entity.Entity;
+import net.minecraft.entity.EntityHanging;
 import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.entity.IProjectile;
+import net.minecraft.entity.item.EntityBoat;
 import net.minecraft.entity.item.EntityItem;
+import net.minecraft.entity.item.EntityMinecart;
+import net.minecraft.entity.item.EntityTNTPrimed;
+import net.minecraft.entity.item.EntityXPOrb;
 import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.entity.projectile.EntityFireball;
+import net.minecraft.entity.projectile.EntityFishHook;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.AxisAlignedBB;
 import net.minecraft.util.IIcon;
@@ -69,6 +81,7 @@ public abstract class BlockConveyorBase extends Block implements IConveyorBelt, 
 		//delta to get to that point
 		Vec3 motion = Vec3.createVectorHelper((dest.xCoord - itemPos.xCoord), (dest.yCoord - itemPos.yCoord), (dest.zCoord - itemPos.zCoord));
 		double len = motion.lengthVector();
+		if(len == 0) return snap;
 		//the effective destination towards "dest" after taking speed into consideration
 		Vec3 ret = Vec3.createVectorHelper(itemPos.xCoord + motion.xCoord / len * speed, itemPos.yCoord + motion.yCoord / len * speed, itemPos.zCoord + motion.zCoord / len * speed);
 		return ret;
@@ -122,8 +135,76 @@ public abstract class BlockConveyorBase extends Block implements IConveyorBelt, 
 				world.spawnEntityInWorld(item);
 
 				entity.setDead();
+				return;
 			}
 		}
+
+		moveEntityOnBelt(world, x, y, z, entity);
+	}
+
+	public static final double ENTITY_BELT_SPEED = 0.0625D;
+	private static final double GROUND_FRICTION = 0.6D * 0.91D;
+	protected void moveEntityOnBelt(World world, int x, int y, int z, Entity entity) {
+		if(!canBeltMoveEntity(world, entity)) return;
+		if(MathHelper.floor_double(entity.posX) != x || MathHelper.floor_double(entity.posZ) != z) return;
+
+		AxisAlignedBB belt = this.getCollisionBoundingBoxFromPool(world, x, y, z);
+		if(belt == null || Math.abs(entity.boundingBox.minY - belt.maxY) > 0.0625D) return;
+
+		Vec3 target = this.getTravelLocation(world, x, y, z, Vec3.createVectorHelper(entity.posX, y + 0.25D, entity.posZ), ENTITY_BELT_SPEED);
+		double dX = target.xCoord - entity.posX;
+		double dZ = target.zCoord - entity.posZ;
+		if(Double.isNaN(dX) || Double.isNaN(dZ)) return;
+
+		double friction = getEntityFriction(entity);
+        // TNT go VROOM like playa
+		if(entity instanceof EntityTNTPrimed || entity instanceof EntityTNTPrimedBase) {
+			float slipperiness = world.getBlock(x, MathHelper.floor_double(entity.boundingBox.minY) - 1, z).slipperiness;
+			if(slipperiness > 0.6F) {
+				double accel = (1D - GROUND_FRICTION) / GROUND_FRICTION;
+				double scale = Math.min(slipperiness * 0.91D, 0.98D) / friction;
+				entity.motionX = (entity.motionX + dX * accel) * scale;
+				entity.motionZ = (entity.motionZ + dZ * accel) * scale;
+				return;
+			}
+		}
+
+		double accel = (1D - friction) / friction;
+		entity.motionX += dX * accel;
+		entity.motionZ += dZ * accel;
+	}
+
+	protected static double getEntityFriction(Entity entity) {
+		if(entity instanceof EntityLivingBase) {
+			if(entity.isInWater()) return 0.8D;
+			if(entity.handleLavaMovement()) return 0.5D;
+			return GROUND_FRICTION;
+		}
+		if(entity instanceof EntityTNTPrimed || entity instanceof EntityTNTPrimedBase) return 0.98D * 0.7D;
+		if(entity instanceof EntityXPOrb) return 0.6D * 0.98D;
+		if(entity instanceof EntityBoat || entity instanceof EntityBoatRubber) return 0.5D * 0.99D;
+		if(entity instanceof EntityMinecart) return 0.5D;
+		return GROUND_FRICTION;
+	}
+
+	public static boolean canBeltMoveEntity(World world, Entity entity) {
+		if(entity.isDead || entity.noClip
+        || entity.width <= 0 || entity.height <= 0
+        || entity.ridingEntity != null
+        || !entity.onGround) return false;
+
+		if(entity instanceof EntityItem || entity instanceof EntityMovingConveyorObject
+        || entity instanceof IProjectile || entity instanceof EntityFishHook || entity instanceof EntityFireball
+        || entity instanceof EntityHanging) return false;
+
+		if(entity instanceof EntityPlayer) {
+			EntityPlayer player = (EntityPlayer) entity;
+			if(player.capabilities.isFlying || player.isSneaking()) return false;
+			return world.isRemote && player == MainRegistry.proxy.me();
+		}
+
+		if(entity instanceof EntityLivingBase) return !world.isRemote;
+		return true;
 	}
 
 	public static int renderID = RenderingRegistry.getNextAvailableRenderId();

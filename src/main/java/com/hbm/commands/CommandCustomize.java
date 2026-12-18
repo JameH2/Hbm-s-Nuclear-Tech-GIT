@@ -18,7 +18,7 @@ public class CommandCustomize extends CommandBase {
 
 	@Override
 	public String getCommandUsage(ICommandSender sender) {
-		return "commands.customize.usage";
+		return "/ntmcustomize";
 	}
 
 	@Override

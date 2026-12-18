@@ -26,7 +26,7 @@ public class CommandTimeNTM extends CommandBase {
 
 	@Override
 	public String getCommandUsage(ICommandSender sender) {
-		return "commands.ntmtime.usage";
+		return "/ntmtime daylength [minutes|reset]";
 	}
 
 	@Override
