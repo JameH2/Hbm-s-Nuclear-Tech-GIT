@@ -50,13 +50,55 @@ jobs:
           days_since=$(( ($(date -d "$current_date" +%s) - $(date -d "$start_date" +%s)) / 86400 ))
           echo "days=$days_since" >> $GITHUB_OUTPUT
 
+      # The tag is picked before the build so the jar is named after it
+      - name: Calculate release tag
+        id: release_tag
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/space-travel-twopointfive'
+        run: |
+          days=${{ steps.calculate_days.outputs.days }}
+          base_tag="1.0.27_X${days}"
+          # escape regex metacharacters (the dots) so the match is exact
+          escaped=$(printf '%s' "$base_tag" | sed 's/[][\.^$*+?(){}|]/\\&/g')
+
+          # fetched separately: a failing command inside < <(...) wouldn't fail the step and would look like "no tags"
+          existing=$(git ls-remote --tags origin "refs/tags/${base_tag}*")
+
+          found=0
+          highest=0
+          while IFS= read -r line; do
+            [[ -z "$line" ]] && continue
+            name="${line##*refs/tags/}"
+            name="${name%"^{}"}"   # strip peeled annotated-tag suffix — quoted properly this time
+            if [[ "$name" == "$base_tag" ]]; then
+              found=1              # base tag taken → next must be at least _1
+            elif [[ "$name" =~ ^${escaped}_([0-9]+)$ ]]; then
+              found=1
+              num="${BASH_REMATCH[1]}"
+              if (( num > highest )); then
+                highest=$num
+              fi
+            fi
+          done <<< "$existing"
+
+          if (( found )); then
+            tag="${base_tag}_$((highest + 1))"
+          else
+            tag="$base_tag"
+          fi
+
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "build=${tag#1.0.27_X}" >> "$GITHUB_OUTPUT"
+
       # Update version files with proper sed syntax
       - name: Update version files
         run: |
           days=${{ steps.calculate_days.outputs.days }}
+          # same-day rebuilds get a suffix like 5913_1; RefStrings keeps the plain number, BlockMigrations parses it
+          build="${{ steps.release_tag.outputs.build }}"
+          build="${build:-$days}"
           # Use proper sed syntax for Linux runners
           sed -i "s/public static final String VERSION = \".*\";/public static final String VERSION = \"1.0.27 BETA ($days)\";/" src/main/java/com/hbm/lib/RefStrings.java
-          sed -i "s/mod_build_number=.*/mod_build_number=$days/" gradle.properties
+          sed -i "s/mod_build_number=.*/mod_build_number=$build/" gradle.properties
 
       # Configure Gradle for optimal use in GitHub Actions, including caching of downloaded dependencies.
       # See: https://github.com/gradle/actions/blob/main/setup-gradle/README.md
@@ -102,8 +144,8 @@ jobs:
           archive: false
           if-no-files-found: error
       # A release is only made when the mod was built from the space-travel-twopointfive branch
-      - name: Calculate release tag
-        id: release_tag
+      - name: Check branch tip
+        id: publish_check
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/space-travel-twopointfive'
         run: |
           # A rerun of an older run keeps its old commit; don't publish that as the latest release
@@ -113,43 +155,10 @@ jobs:
             echo "publish=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-
-          days=${{ steps.calculate_days.outputs.days }}
-          base_tag="1.0.27_X${days}"
-          # escape regex metacharacters (the dots) so the match is exact
-          escaped=$(printf '%s' "$base_tag" | sed 's/[][\.^$*+?(){}|]/\\&/g')
-
-          # fetched separately: a failing command inside < <(...) wouldn't fail the step and would look like "no tags"
-          existing=$(git ls-remote --tags origin "refs/tags/${base_tag}*")
-
-          found=0
-          highest=0
-          while IFS= read -r line; do
-            [[ -z "$line" ]] && continue
-            name="${line##*refs/tags/}"
-            name="${name%"^{}"}"   # strip peeled annotated-tag suffix — quoted properly this time
-            if [[ "$name" == "$base_tag" ]]; then
-              found=1              # base tag taken → next must be at least _1
-            elif [[ "$name" =~ ^${escaped}_([0-9]+)$ ]]; then
-              found=1
-              num="${BASH_REMATCH[1]}"
-              if (( num > highest )); then
-                highest=$num
-              fi
-            fi
-          done <<< "$existing"
-
-          if (( found )); then
-            tag="${base_tag}_$((highest + 1))"
-          else
-            tag="$base_tag"
-          fi
-
-          echo "tag=$tag" >> "$GITHUB_OUTPUT"
           echo "publish=true" >> "$GITHUB_OUTPUT"
 
       - name: Publish to NTNH Maven
-        if: github.event_name != 'pull_request' && github.repository == 'NTNewHorizons/Hbm-s-Nuclear-Tech-GIT' && github.ref == 'refs/heads/space-travel-twopointfive' && steps.release_tag.outputs.publish == 'true'
+        if: github.event_name != 'pull_request' && github.repository == 'NTNewHorizons/Hbm-s-Nuclear-Tech-GIT' && github.ref == 'refs/heads/space-travel-twopointfive' && steps.publish_check.outputs.publish == 'true'
         env:
           MAVEN_USER: ${{ secrets.MAVEN_USER }}
           MAVEN_PASSWORD: ${{ secrets.MAVEN_PASSWORD }}
@@ -162,7 +171,7 @@ jobs:
           ./gradlew publishMavenPublicationToMainRepository
 
       - name: Create Release
-        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/space-travel-twopointfive' && steps.release_tag.outputs.publish == 'true'
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/space-travel-twopointfive' && steps.publish_check.outputs.publish == 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
