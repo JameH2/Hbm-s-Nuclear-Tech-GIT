@@ -12,6 +12,9 @@ import com.google.gson.JsonObject;
 import com.google.gson.stream.JsonWriter;
 import com.hbm.blocks.BlockEnums.EnumStoneType;
 import com.hbm.blocks.ModBlocks;
+import com.hbm.config.TinkersConfig;
+import com.hbm.handler.tinkers.TinkersCompat;
+import com.hbm.handler.tinkers.TinkersMaterials;
 import com.hbm.inventory.OreDictManager.DictFrame;
 import com.hbm.inventory.RecipesCommon.AStack;
 import com.hbm.inventory.RecipesCommon.ComparableStack;
@@ -107,6 +110,18 @@ public class CrucibleRecipes extends GenericRecipes<CrucibleRecipe> {
 		this.register(new CrucibleRecipe("crucible.cdalloy").setup(9, new ItemStack(ModItems.ingot_cdalloy))
 				.inputs(new MaterialStack(Mats.MAT_STEEL, n * 8), new MaterialStack(Mats.MAT_CADMIUM, n))
 				.outputs(new MaterialStack(Mats.MAT_CDALLOY, i)));
+
+		if(TinkersCompat.isLoaded() && TinkersConfig.alloys) {
+			this.register(new CrucibleRecipe("crucible.manyullyn").setup(6, oreIcon("ingotManyullyn"))
+					.inputs(new MaterialStack(Mats.MAT_COBALT, n), new MaterialStack(TinkersMaterials.MAT_ARDITE, n))
+					.outputs(new MaterialStack(TinkersMaterials.MAT_MANYULLYN, n)));
+			this.register(new CrucibleRecipe("crucible.alumite").setup(6, oreIcon("ingotAlumite"))
+					.inputs(new MaterialStack(Mats.MAT_ALUMINIUM, n * 5), new MaterialStack(Mats.MAT_IRON, n * 2), new MaterialStack(Mats.MAT_OBSIDIAN, i))
+					.outputs(new MaterialStack(TinkersMaterials.MAT_ALUMITE, n * 3)));
+			this.register(new CrucibleRecipe("crucible.alubrass").setup(4, oreIcon("ingotAluminumBrass"))
+					.inputs(new MaterialStack(Mats.MAT_COPPER, n), new MaterialStack(Mats.MAT_ALUMINIUM, n * 3))
+					.outputs(new MaterialStack(TinkersMaterials.MAT_ALUBRASS, n * 4)));
+		}
 		
 		this.register(new CrucibleRecipe("crucible.bbronze").setup(9, new ItemStack(ModItems.ingot_bismuth_bronze))
 				.inputs(new MaterialStack(Mats.MAT_COPPER, n * 8), new MaterialStack(Mats.MAT_BISMUTH, n), new MaterialStack(Mats.MAT_FLUX, n * 3))
@@ -251,6 +266,11 @@ public class CrucibleRecipes extends GenericRecipes<CrucibleRecipe> {
 	}
 
 	private static List<ItemStack[]> moldRecipes = new ArrayList();
+
+	private static ItemStack oreIcon(String ore) {
+		List<ItemStack> ores = OreDictionary.getOres(ore);
+		return ores.isEmpty() ? new ItemStack(ModItems.ingot_steel) : ores.get(0).copy();
+	}
 
 	public static List<ItemStack[]> getMoldRecipes() {
 		if(moldRecipes.isEmpty()) {

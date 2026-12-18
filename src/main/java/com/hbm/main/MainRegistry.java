@@ -12,6 +12,7 @@ import com.hbm.creativetabs.*;
 import com.hbm.entity.EntityMappings;
 import com.hbm.entity.logic.IChunkLoader;
 import com.hbm.entity.mob.siege.SiegeTier;
+import com.hbm.handler.tinkers.TinkersCompat;
 import com.hbm.handler.*;
 import com.hbm.handler.atmosphere.ChunkAtmosphereManager;
 import com.hbm.handler.ae2.AE2CompatHandler;
@@ -109,7 +110,7 @@ import cpw.mods.fml.common.event.FMLPreInitializationEvent;
 import cpw.mods.fml.common.event.FMLServerStartedEvent;
 import cpw.mods.fml.common.event.FMLServerStartingEvent;
 
-@Mod(modid = RefStrings.MODID, name = RefStrings.NAME, version = RefStrings.VERSION)
+@Mod(modid = RefStrings.MODID, name = RefStrings.NAME, version = RefStrings.VERSION, dependencies = "after:TConstruct")
 public class MainRegistry {
 
 	@Instance(RefStrings.MODID)
@@ -276,6 +277,7 @@ public class MainRegistry {
 		}
 
 		loadConfig(PreEvent);
+		TinkersCompat.preInitMaterials();
 		HbmPotion.init();
 
 		/* For whichever fucking reason, replacing the bolt items with a bolt autogen broke all autogen items, most likely due to the load order.
@@ -302,6 +304,7 @@ public class MainRegistry {
 		ModBlocks.mainRegistry();
 		BlockTags.init();
 		ModItems.mainRegistry();
+		TinkersCompat.preInit();
 		BaublesCompat.init();
 		ModBiomes.init();
 		proxy.registerRenderInfo();
@@ -415,6 +418,7 @@ public class MainRegistry {
 	public static void load(FMLInitializationEvent event) {
 
 		RodRecipes.registerInit();
+		TinkersCompat.init();
 
 		statLegendary = new StatBasic("stat.ntmLegendary", new ChatComponentTranslation("stat.ntmLegendary")).registerStat();
 		statMines = new StatBasic("stat.ntmMines", new ChatComponentTranslation("stat.ntmMines")).registerStat();
@@ -638,6 +642,7 @@ public class MainRegistry {
 		DamageResistanceHandler.init();
 		BlockToolConversion.registerRecipes();
 		AchievementHandler.register();
+		TinkersCompat.postInit();
 
 		MobUtil.intializeMobPools();
 
@@ -816,6 +821,7 @@ public class MainRegistry {
 		MobConfig.loadFromConfig(config);
 		StructureConfig.loadFromConfig(config);
 		SpaceConfig.loadFromConfig(config);
+		TinkersConfig.loadFromConfig(config);
 
 		config.save();
 

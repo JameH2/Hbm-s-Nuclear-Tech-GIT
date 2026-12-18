@@ -41,6 +41,15 @@ dependencies {
     implementation('com.github.GTNewHorizons:Baubles-Expanded:2.2.25-GTNH:dev') {
         transitive = false
     }
+    devOnlyNonPublishable('com.github.GTNewHorizons:TinkersConstruct:1.15.5-GTNH:dev') {
+        transitive = false
+    }
+    devOnlyNonPublishable('com.github.GTNewHorizons:Mantle:0.5.4:dev') {
+        transitive = false
+    }
+    devOnlyNonPublishable('com.github.GTNewHorizons:ForgeMultipart:1.7.18:dev') {
+        transitive = false
+    }
 
     // Runtime-only mods for the dev client/server.
     runtimeOnlyNonPublishable('com.github.GTNewHorizons:MouseTweaks:2.6.0-GTNH:dev') {

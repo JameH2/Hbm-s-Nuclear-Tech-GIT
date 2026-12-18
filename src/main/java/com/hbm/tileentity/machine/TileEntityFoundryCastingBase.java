@@ -45,11 +45,11 @@ public abstract class TileEntityFoundryCastingBase extends TileEntityFoundryBase
 				cooloff--;
 				
 				if(cooloff <= 0) {
-					this.amount = 0;
-					
 					ItemStack out = mold.getOutput(type);
 					
+					// a mold that can't cast this anymore (e.g. its mod got removed) keeps the metal instead of voiding it
 					if(out != null) {
+						this.amount = 0;
 						slots[1] = out.copy();
 					}
 					

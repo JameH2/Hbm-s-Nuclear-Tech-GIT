@@ -203,7 +203,7 @@ public class TileEntityMachineStrandCaster extends TileEntityFoundryCastingBase 
 		if(this.type != null && this.type != stack.material)
 			return false;
 		int limit = this.getInstalledMold() != null ? this.getInstalledMold().getCost() * 9 : this.getCapacity();
-		return !(this.amount >= limit || getInstalledMold() == null);
+		return !(this.amount >= limit || getInstalledMold() == null || getInstalledMold().getOutput(stack.material) == null);
 	}
 
 	@Override
