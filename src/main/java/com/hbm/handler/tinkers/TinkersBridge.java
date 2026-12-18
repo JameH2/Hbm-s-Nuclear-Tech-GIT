@@ -10,12 +10,15 @@ import java.util.Locale;
 import java.util.Map.Entry;
 import java.util.Set;
 
+import com.hbm.config.TinkersConfig;
 import com.hbm.handler.tinkers.TinkersMaterials.ToolStats;
 import com.hbm.hazard.HazardData;
 import com.hbm.hazard.HazardEntry;
 import com.hbm.hazard.HazardSystem;
 import com.hbm.inventory.RecipesCommon.ComparableStack;
+import com.hbm.inventory.fluid.Fluids;
 import com.hbm.inventory.material.NTMMaterial.MatTraits;
+import com.hbm.inventory.material.MatDistribution;
 import com.hbm.inventory.material.MaterialShapes;
 import com.hbm.inventory.material.Mats;
 import com.hbm.inventory.material.Mats.MaterialStack;
@@ -23,9 +26,29 @@ import com.hbm.inventory.material.NTMMaterial;
 import com.hbm.inventory.material.NTMMaterial.SmeltingBehavior;
 import com.hbm.inventory.recipes.CrucibleRecipe;
 import com.hbm.inventory.recipes.CrucibleRecipes;
+import com.hbm.inventory.recipes.loader.SerializableRecipe;
 import com.hbm.main.MainRegistry;
 
+import api.hbm.recipe.IRecipeRegisterListener;
+import api.ntm1of90.compat.fluid.registry.FluidMappingRegistry;
 import cpw.mods.fml.common.FMLCommonHandler;
+import cpw.mods.fml.common.registry.GameRegistry;
+import cpw.mods.fml.common.registry.GameRegistry.UniqueIdentifier;
+import com.hbm.lib.RefStrings;
+import net.minecraft.block.Block;
+import net.minecraft.init.Blocks;
+import net.minecraft.item.crafting.ShapedRecipes;
+import net.minecraft.item.crafting.ShapelessRecipes;
+import net.minecraftforge.oredict.ShapedOreRecipe;
+import net.minecraftforge.oredict.ShapelessOreRecipe;
+import com.hbm.blocks.ModBlocks;
+import com.hbm.items.ModItems;
+import net.minecraft.item.crafting.CraftingManager;
+import net.minecraft.item.crafting.FurnaceRecipes;
+import net.minecraft.item.crafting.IRecipe;
+import java.util.Iterator;
+import tconstruct.util.config.PHConstruct;
+import tconstruct.world.TinkerWorld;
 import cpw.mods.fml.relauncher.Side;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
@@ -62,26 +85,37 @@ public class TinkersBridge {
 
 	public static void preInit() {
 		if(FMLCommonHandler.instance().getSide() == Side.CLIENT) MinecraftForge.EVENT_BUS.register(new TinkersClient());
-		registerFluids();
+		if(TinkersConfig.smeltery) registerFluids();
+		if(TinkersConfig.refractory) registerRefractory();
 		registerToolMaterials();
+		// part of the crucible smelting defaults, so they survive recipe reloads and a custom hbmCrucibleSmelting.json still overrides them
+		SerializableRecipe.additionalListeners.add(new IRecipeRegisterListener() {
+			@Override public void onRecipeLoad(String name) { if(MatDistribution.class.getSimpleName().equals(name)) registerCrucibleEntries(); }
+		});
 	}
 
 	public static void init() {
 		TinkersModifiers.register();
-		TConstructRegistry.registerActiveToolMod(new TinkersToolTraits());
+		if(TinkersConfig.materialTraits || TinkersConfig.weaponModifiers) TConstructRegistry.registerActiveToolMod(new TinkersToolTraits());
 		MinecraftForge.EVENT_BUS.register(new TinkersEvents());
 	}
 
 	public static void postInit() {
-		registerPartCasting();
-		registerShapeMelting();
-		registerAlloys();
-		registerCrucibleEntries();
-		registerHazards();
+		if(TinkersConfig.smeltery) {
+			registerPartCasting();
+			registerShapeMelting();
+			if(TinkersConfig.alloys) registerAlloys();
+		}
+		adjustOreMelting();
+		if(TinkersConfig.fuels) registerFuels();
+		if(TinkersConfig.unifyMetals) unifyMetals();
+		if(refractory != null) registerRefractoryRecipes();
+		if(TinkersConfig.materialTraits) registerHazards();
 		logSummary();
 	}
 
 	private static void logSummary() {
+
 		Set<Fluid> fluids = new HashSet<>(fluidByMat.values());
 		int casting = 0;
 		for(CastingRecipe recipe : TConstructRegistry.getTableCasting().getCastingRecipes()) if(recipe.castingMetal != null && fluids.contains(recipe.castingMetal.getFluid())) casting++;
@@ -91,7 +125,7 @@ public class TinkersBridge {
 		int molds = 0;
 		for(com.hbm.items.machine.ItemMold.Mold mold : com.hbm.items.machine.ItemMold.molds) if(mold instanceof MoldTinkerPart) molds++;
 		MainRegistry.logger.info("[NTM x Tinkers] " + fluidByMat.size() + " metals (" + ownFluids.size() + " new fluids), " + ownToolMats.size() + " new tool materials, "
-				+ TinkersMaterials.ticIdByMat.size() + " castable in the foundry, " + molds + " part molds, " + casting + " casting and " + melting + " melting recipes");
+				+ TinkersMaterials.ticIdByMat.size() + " castable in the foundry, " + molds + " part molds, " + casting + " casting and " + melting + " melting recipes, " + fuels + " smeltery fuels");
 	}
 
 	/* ==================== FLUIDS ==================== */
@@ -151,7 +185,7 @@ public class TinkersBridge {
 
 	private static void registerToolMaterials() {
 
-		for(ToolStats stats : TinkersMaterials.tools) {
+		if(TinkersConfig.toolMaterials) for(ToolStats stats : TinkersMaterials.tools) {
 			NTMMaterial mat = stats.mat;
 			String name = mat.names[0];
 
@@ -269,6 +303,194 @@ public class TinkersBridge {
 					}
 				}
 			}
+		}
+	}
+
+	/** Tinkers melts every ore into two ingots, ores get the furnace's yield instead so NTM's shredder and centrifuge keep their purpose */
+	private static void adjustOreMelting() {
+		if(TinkersConfig.oreIngots <= 0) return;
+
+		String[] prefixes = new String[] {"ore", "oreNether", "denseore", "orePoor"};
+		// nether ores yield the same as the overworld ones, like NTM's
+		double[] mult = new double[] {1D, 1D, 3D, 1D / 9D};
+		int[] tempDiff = new int[] {0, 0, 75, 75};
+		// what Tinkers' generic ore pass gives, anything else (emerald, obsidian...) was set up by hand and stays
+		int[] tinkers = new int[] {(int) (144 * PHConstruct.ingotsPerOre), (int) (144 * PHConstruct.ingotsPerOre * 2), (int) (144 * PHConstruct.ingotsPerOre * 3), (int) (16 * PHConstruct.ingotsPerOre)};
+
+		for(Entry<String, FluidType> entry : FluidType.fluidTypes.entrySet()) {
+			FluidType type = entry.getValue();
+
+			for(int i = 0; i < prefixes.length; i++) {
+				int amount = Math.max(16, (int) Math.round(144 * TinkersConfig.oreIngots * mult[i]));
+				for(ItemStack stack : OreDictionary.getOres(prefixes[i] + entry.getKey())) {
+					FluidStack current = Smeltery.getSmelteryResult(stack);
+					if(current == null || current.getFluid() != type.fluid || (current.amount != tinkers[i] && current.amount != tinkers[1])) continue;
+					ItemStack single = stack.copy();
+					single.stackSize = 1;
+					Smeltery.addMelting(type, single, tempDiff[i], amount);
+				}
+			}
+		}
+	}
+
+	/* ==================== FIREBRICKS ==================== */
+
+	public static Fluid refractory;
+
+	private static void registerRefractory() {
+		refractory = FluidRegistry.getFluid("hbm.refractory");
+		if(refractory == null) {
+			refractory = new RefractoryFluid();
+			FluidRegistry.registerFluid(refractory);
+		}
+	}
+
+	/**
+	 * NTM's whole early game (blast furnace, steel, steel anvil, crucible) starts with firebricks, so making them go through
+	 * the Tinkers smeltery makes it the first metalworking step. Fireclay no longer fires in a furnace, it melts into refractory
+	 * mass that casts into firebricks. Once built, NTM's blast furnace makes firebricks on its own.
+	 */
+	private static void registerRefractoryRecipes() {
+		Smeltery.addMelting(new ItemStack(ModItems.ball_fireclay), Blocks.clay, 0, RefractoryFluid.MELTING, new FluidStack(refractory, 144));
+		Smeltery.addMelting(new ItemStack(ModItems.ingot_firebrick), ModBlocks.brick_fire, 0, RefractoryFluid.MELTING, new FluidStack(refractory, 144));
+		Smeltery.addMelting(new ItemStack(ModBlocks.brick_fire), ModBlocks.brick_fire, 0, RefractoryFluid.MELTING + 100, new FluidStack(refractory, 576));
+
+		LiquidCasting table = TConstructRegistry.getTableCasting();
+		table.addCastingRecipe(new ItemStack(ModItems.ingot_firebrick), new FluidStack(refractory, 144), new ItemStack(TinkerSmeltery.metalPattern, 1, 0), false, 50);
+		if(TinkerSmeltery.clayPattern != null) table.addCastingRecipe(new ItemStack(ModItems.ingot_firebrick), new FluidStack(refractory, 144), new ItemStack(TinkerSmeltery.clayPattern, 1, 0), true, 50);
+		TConstructRegistry.getBasinCasting().addCastingRecipe(new ItemStack(ModBlocks.brick_fire), new FluidStack(refractory, 576), null, true, 100);
+
+		Iterator<Entry<ItemStack, ItemStack>> furnace = FurnaceRecipes.smelting().getSmeltingList().entrySet().iterator();
+		while(furnace.hasNext()) {
+			Entry<ItemStack, ItemStack> entry = furnace.next();
+			if(entry.getKey() != null && entry.getKey().getItem() == ModItems.ball_fireclay && entry.getValue() != null && entry.getValue().getItem() == ModItems.ingot_firebrick) furnace.remove();
+		}
+
+		// every crafted firebrick except taking a firebrick block apart
+		Iterator<IRecipe> crafting = CraftingManager.getInstance().getRecipeList().iterator();
+		while(crafting.hasNext()) {
+			IRecipe recipe = crafting.next();
+			ItemStack out = recipe.getRecipeOutput();
+			if(out != null && out.getItem() == ModItems.ingot_firebrick && !usesFirebrickBlock(recipe)) crafting.remove();
+		}
+	}
+
+	private static boolean usesFirebrickBlock(IRecipe recipe) {
+		Iterable<?> inputs = null;
+		if(recipe instanceof ShapelessOreRecipe) inputs = ((ShapelessOreRecipe) recipe).getInput();
+		if(recipe instanceof ShapedOreRecipe) inputs = Arrays.asList(((ShapedOreRecipe) recipe).getInput());
+		if(recipe instanceof ShapelessRecipes) inputs = ((ShapelessRecipes) recipe).recipeItems;
+		if(recipe instanceof ShapedRecipes) inputs = Arrays.asList(((ShapedRecipes) recipe).recipeItems);
+		if(inputs == null) return false;
+		for(Object o : inputs) if(o instanceof ItemStack && ((ItemStack) o).getItem() == Item.getItemFromBlock(ModBlocks.brick_fire)) return true;
+		return false;
+	}
+
+	/* ==================== UNIFICATION ==================== */
+
+	/**
+	 * Tinkers gives way to NTM wherever both have the same metal item: casting, smelting and crafting give the NTM item,
+	 * Tinkers stops generating those ores and NEI hides its copies. Tin, bronze, ardite and Tinkers' alloys have no NTM counterpart and stay.
+	 * Old Tinkers items still melt in the smeltery, which is how they get converted.
+	 */
+	private static void unifyMetals() {
+		HashMap<ComparableStack, ItemStack> replacement = new HashMap<>();
+		Set<String> unifiedOres = new HashSet<>();
+
+		for(String name : OreDictionary.getOreNames()) {
+			if(!name.startsWith("ingot") && !name.startsWith("nugget") && !name.startsWith("block") && !name.startsWith("ore") && !name.startsWith("dust")) continue;
+			List<ItemStack> ores = OreDictionary.getOres(name);
+			ItemStack ntm = null;
+			for(ItemStack stack : ores) if(isNTM(stack)) { ntm = stack; break; }
+			if(ntm == null) continue;
+
+			for(ItemStack stack : ores) {
+				if(!isTinkersMetal(stack)) continue;
+				ComparableStack key = new ComparableStack(stack).makeSingular();
+				if(replacement.containsKey(key)) continue;
+				ItemStack target = ntm.copy();
+				target.stackSize = 1;
+				if(target.getItemDamage() == OreDictionary.WILDCARD_VALUE) target.setItemDamage(0);
+				replacement.put(key, target);
+				TinkersCompat.duplicates.add(key.toStack());
+				if(name.startsWith("ore")) unifiedOres.add(name.substring(3));
+			}
+		}
+
+		for(LiquidCasting casting : new LiquidCasting[] {TConstructRegistry.getTableCasting(), TConstructRegistry.getBasinCasting()}) {
+			for(CastingRecipe recipe : casting.getCastingRecipes()) {
+				ItemStack target = recipe.output == null ? null : replacement.get(new ComparableStack(recipe.output).makeSingular());
+				if(target == null) continue;
+				ItemStack out = target.copy();
+				out.stackSize = recipe.output.stackSize;
+				recipe.output = out;
+			}
+		}
+
+		for(Object o : FurnaceRecipes.smelting().getSmeltingList().entrySet()) {
+			Entry<ItemStack, ItemStack> entry = (Entry<ItemStack, ItemStack>) o;
+			ItemStack result = entry.getValue();
+			ItemStack target = result == null ? null : replacement.get(new ComparableStack(result).makeSingular());
+			if(target == null) continue;
+			ItemStack out = target.copy();
+			out.stackSize = result.stackSize;
+			entry.setValue(out);
+		}
+
+		// NTM has its own recipes for all of these (blocks, nuggets)
+		Iterator<IRecipe> it = CraftingManager.getInstance().getRecipeList().iterator();
+		while(it.hasNext()) {
+			ItemStack out = it.next().getRecipeOutput();
+			if(out != null && out.getItem() != null && replacement.containsKey(new ComparableStack(out).makeSingular())) it.remove();
+		}
+
+		if(unifiedOres.contains("Copper")) PHConstruct.generateCopper = PHConstruct.generateCopperSurface = false;
+		if(unifiedOres.contains("Aluminum") || unifiedOres.contains("Aluminium")) PHConstruct.generateAluminum = PHConstruct.generateAluminumSurface = false;
+		if(unifiedOres.contains("Cobalt")) PHConstruct.generateCobalt = PHConstruct.generateCobaltSurface = false;
+		if(unifiedOres.contains("Iron")) PHConstruct.generateIronSurface = false;
+		if(unifiedOres.contains("Gold")) PHConstruct.generateGoldSurface = false;
+	}
+
+	private static boolean isNTM(ItemStack stack) {
+		if(stack == null || stack.getItem() == null) return false;
+		UniqueIdentifier id = GameRegistry.findUniqueIdentifierFor(stack.getItem());
+		return id != null && RefStrings.MODID.equals(id.modId);
+	}
+
+	/** Tinkers' ingots, nuggets, metal blocks and ores, not oreberries or anything else that happens to share the ore name */
+	private static boolean isTinkersMetal(ItemStack stack) {
+		if(stack == null || stack.getItem() == null) return false;
+		if(stack.getItem() == TinkerTools.materials) return true;
+		Block block = Block.getBlockFromItem(stack.getItem());
+		return block != null && (block == TinkerWorld.metalBlock || block == TinkerWorld.oreSlag || block == TinkerWorld.oreGravel);
+	}
+
+	/* ==================== FUELS ==================== */
+
+	private static int fuels = 0;
+
+	/**
+	 * NTM fuels hotter than lava, each step one tier of NTM's fuel chain further. The powers line up with the heat tiers in
+	 * {@link TinkersMaterials}: a tier's fuel melts every shape of that tier's metals, blocks included.
+	 */
+	private static void registerFuels() {
+		// refinery and biomass fuels melt nothing new, just faster
+		addFuel(1500, Fluids.HEATINGOIL, Fluids.LIGHTOIL, Fluids.LIGHTOIL_CRACK, Fluids.PETROIL, Fluids.PETROIL_LEADED, Fluids.LPG, Fluids.BIOFUEL, Fluids.ETHANOL);
+		addFuel(1700, Fluids.DIESEL, Fluids.DIESEL_CRACK);
+		addFuel(1950, Fluids.KEROSENE, Fluids.KEROSENE_REFORM);
+		addFuel(2100, Fluids.GASOLINE, Fluids.GASOLINE_LEADED);
+		addFuel(2250, Fluids.HYDRAZINE);
+		addFuel(2650, Fluids.BALEFIRE, Fluids.BLOODGAS, Fluids.NMASSTETRANOL);
+		addFuel(3050, Fluids.NITAN, Fluids.DICYANOACETYLENE);
+	}
+
+	private static void addFuel(int power, com.hbm.inventory.fluid.FluidType... types) {
+		for(com.hbm.inventory.fluid.FluidType type : types) {
+			Fluid fluid = FluidMappingRegistry.getForgeFluid(type);
+			if(fluid == null || Smeltery.isSmelteryFuel(fluid)) continue;
+			// burn time per 15 mB, lava has 80
+			Smeltery.addSmelteryFuel(fluid, power, power / 20);
+			fuels++;
 		}
 	}
 

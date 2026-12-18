@@ -1056,7 +1056,12 @@ hbm.key.toggleMagnet=Вкл/выкл магнит
 hbm.key.toggleBack=Включить ранец
 hbm.key.toggleHUD=Включить HUD
 hbm.key.trainInv=Открыть инвентарь поезда
+hbm.tinkers.fireclay=Плавится в плавильне Tinkers, отливается в огнеупорный кирпич по форме слитка
+hbm.tinkers.minLevel=Требуется уровень добычи: %s
+hbm.tinkers.modifier=Модификатор Tinkers: %s
 hbm.tinkers.molten=%s (расплав)
+hbm.tinkers.refractory=Огнеупорная масса
+hbm.tinkers.stacks=Накладывается до %s раз
 hbm.key.reload=Перезарядить
 
 hbmfluid.air=Сжатый воздух

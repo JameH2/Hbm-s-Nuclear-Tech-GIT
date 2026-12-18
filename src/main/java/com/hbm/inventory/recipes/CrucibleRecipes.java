@@ -12,6 +12,8 @@ import com.google.gson.JsonObject;
 import com.google.gson.stream.JsonWriter;
 import com.hbm.blocks.BlockEnums.EnumStoneType;
 import com.hbm.blocks.ModBlocks;
+import com.hbm.config.TinkersConfig;
+import com.hbm.handler.tinkers.TinkersCompat;
 import com.hbm.handler.tinkers.TinkersMaterials;
 import com.hbm.inventory.OreDictManager.DictFrame;
 import com.hbm.inventory.RecipesCommon.AStack;
@@ -109,7 +111,7 @@ public class CrucibleRecipes extends GenericRecipes<CrucibleRecipe> {
 				.inputs(new MaterialStack(Mats.MAT_STEEL, n * 8), new MaterialStack(Mats.MAT_CADMIUM, n))
 				.outputs(new MaterialStack(Mats.MAT_CDALLOY, i)));
 
-		if(TinkersMaterials.MAT_ARDITE != null) {
+		if(TinkersCompat.isLoaded() && TinkersConfig.alloys) {
 			this.register(new CrucibleRecipe("crucible.manyullyn").setup(6, oreIcon("ingotManyullyn"))
 					.inputs(new MaterialStack(Mats.MAT_COBALT, n), new MaterialStack(TinkersMaterials.MAT_ARDITE, n))
 					.outputs(new MaterialStack(TinkersMaterials.MAT_MANYULLYN, n)));

@@ -257,7 +257,6 @@ public class MainRegistry {
 	@EventHandler
 	public void PreLoad(FMLPreInitializationEvent PreEvent) {
 		CrashHelper.init();
-		TinkersCompat.preInitMaterials();
 
 		startupTime = System.currentTimeMillis();
 		configDir = PreEvent.getModConfigurationDirectory();
@@ -278,6 +277,7 @@ public class MainRegistry {
 		}
 
 		loadConfig(PreEvent);
+		TinkersCompat.preInitMaterials();
 		HbmPotion.init();
 
 		/* For whichever fucking reason, replacing the bolt items with a bolt autogen broke all autogen items, most likely due to the load order.
@@ -821,6 +821,7 @@ public class MainRegistry {
 		MobConfig.loadFromConfig(config);
 		StructureConfig.loadFromConfig(config);
 		SpaceConfig.loadFromConfig(config);
+		TinkersConfig.loadFromConfig(config);
 
 		config.save();
 

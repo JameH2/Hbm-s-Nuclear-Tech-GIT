@@ -1,12 +1,15 @@
 package com.hbm.handler.tinkers;
 
+import java.util.ArrayList;
 import java.util.List;
 
+import com.hbm.config.TinkersConfig;
 import com.hbm.inventory.material.NTMMaterial;
 import com.hbm.inventory.recipes.anvil.AnvilSmithingRecipe;
 import com.hbm.items.machine.ItemMold;
 import com.hbm.util.Compat;
 
+import net.minecraft.item.ItemStack;
 import net.minecraft.util.EnumChatFormatting;
 
 /**
@@ -14,13 +17,24 @@ import net.minecraft.util.EnumChatFormatting;
  */
 public class TinkersCompat {
 
+	/** Tinkers' metal items replaced by NTM's, hidden in NEI */
+	public static final List<ItemStack> duplicates = new ArrayList<>();
+
+	/** Tinkers is installed and the integration isn't turned off in the config */
 	public static boolean isLoaded() {
-		return Compat.isModLoaded(Compat.MOD_TIC);
+		return TinkersConfig.enabled && Compat.isModLoaded(Compat.MOD_TIC);
 	}
 
-	/** Before anything else in preInit, adds the NTM materials for Tinkers' own metals */
+	public static boolean moldsActive() {
+		return isLoaded() && TinkersConfig.foundryMolds;
+	}
+
+	/**
+	 * Right after the config, adds the NTM materials for Tinkers' own metals. Always, so crucibles and molds holding them
+	 * keep their contents in a world that is loaded without Tinkers.
+	 */
 	public static void preInitMaterials() {
-		if(isLoaded()) TinkersMaterials.init();
+		TinkersMaterials.init();
 	}
 
 	/** After items, registers fluids and tool materials. Tinkers' own preInit has already run at this point. */
@@ -41,7 +55,7 @@ public class TinkersCompat {
 	}
 
 	public static void registerSmithing(List<AnvilSmithingRecipe> recipes) {
-		if(isLoaded()) MoldTinkerPart.registerSmithing(recipes);
+		if(moldsActive()) MoldTinkerPart.registerSmithing(recipes);
 	}
 
 	private static final int[] chatRGB = new int[] {

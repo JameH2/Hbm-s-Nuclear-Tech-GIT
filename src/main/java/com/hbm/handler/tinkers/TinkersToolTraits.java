@@ -3,7 +3,9 @@ package com.hbm.handler.tinkers;
 import java.util.ArrayList;
 import java.util.List;
 
+import com.hbm.config.TinkersConfig;
 import com.hbm.handler.tinkers.TinkersMaterials.Trait;
+import com.hbm.handler.tinkers.TinkersModifiers.WeaponMod;
 import com.hbm.hazard.HazardEntry;
 import com.hbm.inventory.material.NTMMaterial;
 import com.hbm.util.ContaminationUtil;
@@ -12,6 +14,7 @@ import com.hbm.util.ContaminationUtil.HazardType;
 
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.potion.Potion;
@@ -41,7 +44,7 @@ public class TinkersToolTraits extends ActiveToolMod {
 	}
 
 	public static int countTrait(ItemStack stack, Trait trait) {
-		if(stack == null || !stack.hasTagCompound()) return 0;
+		if(!TinkersConfig.materialTraits || stack == null || !stack.hasTagCompound()) return 0;
 		NBTTagCompound tags = stack.getTagCompound().getCompoundTag("InfiTool");
 		int count = 0;
 
@@ -54,7 +57,7 @@ public class TinkersToolTraits extends ActiveToolMod {
 
 	@Override
 	public void updateTool(ToolCore tool, ItemStack stack, World world, Entity entity) {
-		if(world.isRemote || !(entity instanceof EntityLivingBase)) return;
+		if(world.isRemote || !TinkersConfig.materialTraits || !(entity instanceof EntityLivingBase)) return;
 		EntityLivingBase living = (EntityLivingBase) entity;
 
 		// a schrabidium pickaxe is exactly as healthy to carry around as the ingots it was made from
@@ -97,6 +100,13 @@ public class TinkersToolTraits extends ActiveToolMod {
 			int radioactive = countTrait(stack, Trait.RADIOACTIVE);
 			if(radioactive > 0) {
 				ContaminationUtil.contaminate(victim, HazardType.RADIATION, ContaminationType.CREATIVE, 15F * radioactive);
+			}
+
+			if(player instanceof EntityPlayer) {
+				for(WeaponMod mod : WeaponMod.values()) {
+					int level = TinkersModifiers.getWeaponLevel(stack, mod);
+					if(level >= 0) mod.ability.onHit(level, victim.worldObj, (EntityPlayer) player, victim, stack.getItem());
+				}
 			}
 		}
 

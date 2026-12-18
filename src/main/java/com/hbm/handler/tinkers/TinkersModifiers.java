@@ -1,6 +1,8 @@
 package com.hbm.handler.tinkers;
 
+import com.hbm.config.TinkersConfig;
 import com.hbm.config.ToolConfig;
+import com.hbm.handler.ability.IWeaponAbility;
 import com.hbm.items.ModItems;
 
 import net.minecraft.item.Item;
@@ -12,36 +14,59 @@ import tconstruct.library.crafting.ModifyBuilder;
 import tconstruct.library.modifier.ItemModifier;
 
 /**
- * NTM machine upgrades put into a Tinkers tool forge give the tool the matching NTM harvest ability.
- * A tool holds one harvest ability at a time, like NTM's own tools.
+ * NTM items put into a Tinkers tool forge give the tool NTM's abilities.
+ * Machine upgrades give harvest abilities, one per tool like NTM's own tools, and only on tools of the mining level NTM's tools with that ability have.
+ * Polonium and white phosphorus give weapon abilities that stack up to NTM's highest level.
  */
 public class TinkersModifiers {
 
 	public static final String TAG = "NTMHarvest";
 
 	public static enum HarvestAbility {
-		SMELTER("smelter", EnumChatFormatting.GOLD, 6),
-		SHREDDER("shredder", EnumChatFormatting.GRAY, 3),
-		CENTRIFUGE("centrifuge", EnumChatFormatting.AQUA, 2),
-		CRYSTALLIZER("crystallizer", EnumChatFormatting.GREEN, 0),
-		MERCURY("mercury", EnumChatFormatting.RED, 1);
+		// NTM: schrabidium and CMB tools
+		SMELTER("smelter", EnumChatFormatting.GOLD, 6, 3),
+		// NTM: bismuth tools
+		SHREDDER("shredder", EnumChatFormatting.GRAY, 3, 4),
+		// NTM: chlorophyte tools
+		MERCURY("mercury", EnumChatFormatting.RED, 1, 4),
+		CENTRIFUGE("centrifuge", EnumChatFormatting.AQUA, 2, 5),
+		// NTM: mese tools
+		CRYSTALLIZER("crystallizer", EnumChatFormatting.GREEN, 0, 6);
 
 		public final String id;
 		public final EnumChatFormatting color;
 		public final int effect;
+		/** Tinkers mining level of the tool head, 3 obsidian, 4 cobalt, 5 manyullyn, 6 schrabidium */
+		public final int minLevel;
 
-		private HarvestAbility(String id, EnumChatFormatting color, int effect) {
+		private HarvestAbility(String id, EnumChatFormatting color, int effect, int minLevel) {
 			this.id = id;
 			this.color = color;
 			this.effect = effect;
+			this.minLevel = minLevel;
 		}
 
 		public String getName() {
 			return StatCollector.translateToLocal("tool.ability." + id);
 		}
 
+		public Item getItem() {
+			switch(this) {
+			case SMELTER: return ModItems.upgrade_smelter;
+			case SHREDDER: return ModItems.upgrade_shredder;
+			case CENTRIFUGE: return ModItems.upgrade_centrifuge;
+			case CRYSTALLIZER: return ModItems.upgrade_crystallizer;
+			default: return ModItems.ingot_mercury;
+			}
+		}
+
+		public int getMinLevel() {
+			return TinkersConfig.modifierTiers ? minLevel : 0;
+		}
+
 		/** Same server switches as NTM's own tools */
 		public boolean isAllowed() {
+			if(!TinkersConfig.harvestModifiers) return false;
 			switch(this) {
 			case SMELTER: return ToolConfig.abilityFurnace;
 			case SHREDDER: return ToolConfig.abilityShredder;
@@ -58,34 +83,68 @@ public class TinkersModifiers {
 		}
 	}
 
+	public static enum WeaponMod {
+		// 15 and 50 RAD per hit, NTM's third level of 500 is reserved for its own endgame weapons
+		RADIATION("NTMRadiation", IWeaponAbility.RADIATION, EnumChatFormatting.GREEN, 4, 2),
+		// 60 and 90 seconds of burning phosphorus
+		PHOSPHORUS("NTMPhosphorus", IWeaponAbility.PHOSPHORUS, EnumChatFormatting.YELLOW, 7, 2);
+
+		public final String tag;
+		public final IWeaponAbility ability;
+		public final EnumChatFormatting color;
+		public final int effect;
+		public final int maxLevel;
+
+		private WeaponMod(String tag, IWeaponAbility ability, EnumChatFormatting color, int effect, int maxLevel) {
+			this.tag = tag;
+			this.ability = ability;
+			this.color = color;
+			this.effect = effect;
+			this.maxLevel = maxLevel;
+		}
+
+		public String getName() {
+			return StatCollector.translateToLocal(ability.getName());
+		}
+
+		public Item getItem() {
+			return this == RADIATION ? ModItems.ingot_polonium : ModItems.ingot_phosphorus;
+		}
+	}
+
 	public static void register() {
-		ModifyBuilder.registerModifier(new ModNTMHarvest(HarvestAbility.SMELTER, ModItems.upgrade_smelter));
-		ModifyBuilder.registerModifier(new ModNTMHarvest(HarvestAbility.SHREDDER, ModItems.upgrade_shredder));
-		ModifyBuilder.registerModifier(new ModNTMHarvest(HarvestAbility.CENTRIFUGE, ModItems.upgrade_centrifuge));
-		ModifyBuilder.registerModifier(new ModNTMHarvest(HarvestAbility.CRYSTALLIZER, ModItems.upgrade_crystallizer));
-		ModifyBuilder.registerModifier(new ModNTMHarvest(HarvestAbility.MERCURY, ModItems.ingot_mercury));
+		for(HarvestAbility ability : HarvestAbility.values()) ModifyBuilder.registerModifier(new ModNTMHarvest(ability));
+		for(WeaponMod mod : WeaponMod.values()) ModifyBuilder.registerModifier(new ModNTMWeapon(mod));
 	}
 
 	public static HarvestAbility getAbility(ItemStack tool) {
-		if(tool == null || !tool.hasTagCompound()) return null;
+		if(!TinkersConfig.harvestModifiers || tool == null || !tool.hasTagCompound()) return null;
 		NBTTagCompound tags = tool.getTagCompound().getCompoundTag("InfiTool");
 		if(!tags.hasKey(TAG)) return null;
 		return HarvestAbility.byId(tags.getString(TAG));
+	}
+
+	/** -1 if the weapon doesn't have it */
+	public static int getWeaponLevel(ItemStack tool, WeaponMod mod) {
+		if(!TinkersConfig.weaponModifiers || tool == null || !tool.hasTagCompound()) return -1;
+		NBTTagCompound tags = tool.getTagCompound().getCompoundTag("InfiTool");
+		if(!tags.hasKey(mod.tag)) return -1;
+		return Math.min(tags.getInteger(mod.tag), mod.maxLevel) - 1;
 	}
 
 	public static class ModNTMHarvest extends ItemModifier {
 
 		public final HarvestAbility ability;
 
-		public ModNTMHarvest(HarvestAbility ability, Item item) {
-			super(new ItemStack[] {new ItemStack(item)}, ability.effect, TAG + "." + ability.id);
+		public ModNTMHarvest(HarvestAbility ability) {
+			super(new ItemStack[] {new ItemStack(ability.getItem())}, ability.effect, TAG + "." + ability.id);
 			this.ability = ability;
 		}
 
 		@Override
 		protected boolean canModify(ItemStack tool, ItemStack[] input) {
 			NBTTagCompound tags = tool.getTagCompound().getCompoundTag(getTagName(tool));
-			return ability.isAllowed() && tags.getInteger("Modifiers") > 0 && !tags.hasKey(TAG);
+			return ability.isAllowed() && tags.getInteger("Modifiers") > 0 && !tags.hasKey(TAG) && tags.getInteger("HarvestLevel") >= ability.getMinLevel();
 		}
 
 		@Override
@@ -94,6 +153,30 @@ public class TinkersModifiers {
 			tags.setString(TAG, ability.id);
 			tags.setInteger("Modifiers", tags.getInteger("Modifiers") - 1);
 			addToolTip(tool, ability.color + ability.getName(), ability.color + ability.getName());
+		}
+	}
+
+	public static class ModNTMWeapon extends ItemModifier {
+
+		public final WeaponMod mod;
+
+		public ModNTMWeapon(WeaponMod mod) {
+			super(new ItemStack[] {new ItemStack(mod.getItem())}, mod.effect, mod.tag);
+			this.mod = mod;
+		}
+
+		@Override
+		protected boolean canModify(ItemStack tool, ItemStack[] input) {
+			NBTTagCompound tags = tool.getTagCompound().getCompoundTag(getTagName(tool));
+			return TinkersConfig.weaponModifiers && tags.getInteger("Modifiers") > 0 && tags.getInteger(mod.tag) < mod.maxLevel;
+		}
+
+		@Override
+		public void modify(ItemStack[] input, ItemStack tool) {
+			NBTTagCompound tags = tool.getTagCompound().getCompoundTag(getTagName(tool));
+			tags.setInteger(mod.tag, tags.getInteger(mod.tag) + 1);
+			tags.setInteger("Modifiers", tags.getInteger("Modifiers") - 1);
+			addToolTip(tool, mod.color + mod.getName(), mod.color + mod.getName());
 		}
 	}
 }

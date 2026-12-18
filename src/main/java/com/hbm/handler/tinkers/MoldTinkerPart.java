@@ -9,6 +9,7 @@ import com.hbm.inventory.recipes.anvil.AnvilSmithingRecipe;
 import com.hbm.items.machine.ItemMold;
 import com.hbm.items.machine.ItemMold.Mold;
 import com.hbm.lib.RefStrings;
+import com.hbm.main.MainRegistry;
 import com.hbm.render.icon.TextureAtlasSpriteMoldImprint;
 import com.hbm.util.i18n.I18nUtil;
 
@@ -62,14 +63,19 @@ public class MoldTinkerPart extends Mold {
 	}
 
 	/**
-	 * Without Tinkers the molds stay registered but hidden and inert, so mold stacks from a world that had Tinkers
-	 * keep their id instead of falling back to the nugget mold. The foundry refuses to pour into a mold without output.
+	 * Without Tinkers, or with the molds turned off, the molds stay registered but hidden and inert, so mold stacks from a world
+	 * that had them keep their id instead of falling back to the nugget mold. The foundry refuses to pour into a mold without output.
 	 */
 	public static void registerAll(ItemMold item) {
-		boolean loaded = TinkersCompat.isLoaded();
+		boolean loaded = TinkersCompat.moldsActive();
 		for(int i = 0; i < PARTS.length; i++) {
 			if(loaded && TinkersBridge.getPart(i, 2) == null) continue;
 			MoldTinkerPart mold = new MoldTinkerPart(i, 0);
+			// over 100 large custom shapes in hbmShapes.json would reach these ids, those keep theirs
+			if(ItemMold.moldById.containsKey(mold.id)) {
+				MainRegistry.logger.warn("[NTM x Tinkers] Mold id " + mold.id + " is already taken, skipping the " + mold.name + " mold");
+				continue;
+			}
 			int cost = mold.getHalfIngots();
 			if(cost <= 0) continue;
 			// anything from three ingots up goes into the basin
@@ -80,7 +86,7 @@ public class MoldTinkerPart extends Mold {
 	}
 
 	private int getHalfIngots() {
-		return TinkersCompat.isLoaded() ? TinkersBridge.getPatternCost(partIndex) : DEFAULT_COSTS[partIndex];
+		return TinkersCompat.moldsActive() ? TinkersBridge.getPatternCost(partIndex) : DEFAULT_COSTS[partIndex];
 	}
 
 	public static void registerSmithing(List<AnvilSmithingRecipe> recipes) {
@@ -94,7 +100,7 @@ public class MoldTinkerPart extends Mold {
 
 	@Override
 	public ItemStack getOutput(NTMMaterial mat) {
-		if(!TinkersCompat.isLoaded()) return null;
+		if(!TinkersCompat.moldsActive()) return null;
 		Integer id = TinkersMaterials.ticIdByMat.get(mat);
 		if(id == null) return null;
 		return TinkersBridge.getPart(partIndex, id);
