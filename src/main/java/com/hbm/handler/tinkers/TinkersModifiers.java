@@ -10,8 +10,10 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.EnumChatFormatting;
 import net.minecraft.util.StatCollector;
+import tconstruct.items.tools.BowBase;
 import tconstruct.library.crafting.ModifyBuilder;
 import tconstruct.library.modifier.ItemModifier;
+import tconstruct.library.weaponry.ProjectileWeapon;
 
 /**
  * NTM items put into a Tinkers tool forge give the tool NTM's abilities.
@@ -167,6 +169,8 @@ public class TinkersModifiers {
 
 		@Override
 		protected boolean canModify(ItemStack tool, ItemStack[] input) {
+			// bows and crossbows don't pass their modifiers on to what they fire, the arrows and bolts take these themselves
+			if(tool.getItem() instanceof ProjectileWeapon || tool.getItem() instanceof BowBase) return false;
 			NBTTagCompound tags = tool.getTagCompound().getCompoundTag(getTagName(tool));
 			return TinkersConfig.weaponModifiers && tags.getInteger("Modifiers") > 0 && tags.getInteger(mod.tag) < mod.maxLevel;
 		}

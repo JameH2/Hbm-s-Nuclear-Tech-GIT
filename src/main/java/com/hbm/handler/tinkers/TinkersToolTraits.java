@@ -84,33 +84,29 @@ public class TinkersToolTraits extends ActiveToolMod {
 
 	@Override
 	public int attackDamage(int modDamage, int currentDamage, ToolCore tool, NBTTagCompound tags, NBTTagCompound toolTags, ItemStack stack, EntityLivingBase player, Entity entity) {
-		int bonus = 0;
+		return modDamage + countTrait(stack, Trait.BALLISTIC) * 2;
+	}
 
-		bonus += countTrait(stack, Trait.BALLISTIC) * 2;
+	/** On-hit effects, called from {@link TinkersEvents} once the hit actually went through. The stack is the melee tool or the ammo that hit. */
+	public static void onHit(ItemStack stack, EntityLivingBase attacker, EntityLivingBase victim) {
 
-		if(entity instanceof EntityLivingBase && !entity.worldObj.isRemote) {
-			EntityLivingBase victim = (EntityLivingBase) entity;
-
-			int crushing = countTrait(stack, Trait.CRUSHING);
-			if(crushing > 0) {
-				victim.addPotionEffect(new PotionEffect(Potion.moveSlowdown.id, 40 * crushing, crushing));
-				victim.addPotionEffect(new PotionEffect(Potion.weakness.id, 40 * crushing, crushing - 1));
-			}
-
-			int radioactive = countTrait(stack, Trait.RADIOACTIVE);
-			if(radioactive > 0) {
-				ContaminationUtil.contaminate(victim, HazardType.RADIATION, ContaminationType.CREATIVE, 15F * radioactive);
-			}
-
-			if(player instanceof EntityPlayer) {
-				for(WeaponMod mod : WeaponMod.values()) {
-					int level = TinkersModifiers.getWeaponLevel(stack, mod);
-					if(level >= 0) mod.ability.onHit(level, victim.worldObj, (EntityPlayer) player, victim, stack.getItem());
-				}
-			}
+		int crushing = countTrait(stack, Trait.CRUSHING);
+		if(crushing > 0) {
+			victim.addPotionEffect(new PotionEffect(Potion.moveSlowdown.id, 40 * crushing, crushing));
+			victim.addPotionEffect(new PotionEffect(Potion.weakness.id, 40 * crushing, crushing - 1));
 		}
 
-		return modDamage + bonus;
+		int radioactive = countTrait(stack, Trait.RADIOACTIVE);
+		if(radioactive > 0) {
+			ContaminationUtil.contaminate(victim, HazardType.RADIATION, ContaminationType.CREATIVE, 15F * radioactive);
+		}
+
+		if(attacker instanceof EntityPlayer) {
+			for(WeaponMod mod : WeaponMod.values()) {
+				int level = TinkersModifiers.getWeaponLevel(stack, mod);
+				if(level >= 0) mod.ability.onHit(level, victim.worldObj, (EntityPlayer) attacker, victim, stack.getItem());
+			}
+		}
 	}
 
 	@Override

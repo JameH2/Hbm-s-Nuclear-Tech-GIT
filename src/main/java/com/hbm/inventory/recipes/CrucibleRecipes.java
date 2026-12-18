@@ -116,7 +116,7 @@ public class CrucibleRecipes extends GenericRecipes<CrucibleRecipe> {
 					.inputs(new MaterialStack(Mats.MAT_COBALT, n), new MaterialStack(TinkersMaterials.MAT_ARDITE, n))
 					.outputs(new MaterialStack(TinkersMaterials.MAT_MANYULLYN, n)));
 			this.register(new CrucibleRecipe("crucible.alumite").setup(6, oreIcon("ingotAlumite"))
-					.inputs(new MaterialStack(Mats.MAT_ALUMINIUM, n * 5), new MaterialStack(Mats.MAT_IRON, n * 2), new MaterialStack(Mats.MAT_OBSIDIAN, n * 2))
+					.inputs(new MaterialStack(Mats.MAT_ALUMINIUM, n * 5), new MaterialStack(Mats.MAT_IRON, n * 2), new MaterialStack(Mats.MAT_OBSIDIAN, i))
 					.outputs(new MaterialStack(TinkersMaterials.MAT_ALUMITE, n * 3)));
 			this.register(new CrucibleRecipe("crucible.alubrass").setup(4, oreIcon("ingotAluminumBrass"))
 					.inputs(new MaterialStack(Mats.MAT_COPPER, n), new MaterialStack(Mats.MAT_ALUMINIUM, n * 3))

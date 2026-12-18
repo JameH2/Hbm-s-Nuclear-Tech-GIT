@@ -17,12 +17,16 @@ import com.hbm.items.ModItems;
 import cpw.mods.fml.common.eventhandler.EventPriority;
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 import net.minecraft.block.Block;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.init.Blocks;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.crafting.FurnaceRecipes;
+import net.minecraftforge.event.entity.living.LivingHurtEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent.BreakSpeed;
 import net.minecraftforge.event.world.BlockEvent.HarvestDropsEvent;
+import tconstruct.library.entity.ProjectileBase;
 import tconstruct.library.tools.ToolCore;
 
 public class TinkersEvents {
@@ -112,6 +116,25 @@ public class TinkersEvents {
 		}
 
 		return null;
+	}
+
+	/** LivingHurtEvent only fires once the victim accepted the hit (no invulnerability frames, not cancelled), unlike Tinkers' attackDamage hook */
+	@SubscribeEvent(priority = EventPriority.LOWEST)
+	public void onLivingHurt(LivingHurtEvent event) {
+		EntityLivingBase victim = event.entityLiving;
+		if(victim.worldObj.isRemote || !(event.source.getEntity() instanceof EntityLivingBase)) return;
+		EntityLivingBase attacker = (EntityLivingBase) event.source.getEntity();
+		Entity direct = event.source.getSourceOfDamage();
+
+		ItemStack stack = null;
+		if(direct instanceof ProjectileBase) {
+			stack = ((ProjectileBase) direct).returnStack;
+		} else if(direct == attacker) {
+			stack = attacker.getHeldItem();
+		}
+
+		if(stack == null || !(stack.getItem() instanceof ToolCore)) return;
+		TinkersToolTraits.onHit(stack, attacker, victim);
 	}
 
 	@SubscribeEvent

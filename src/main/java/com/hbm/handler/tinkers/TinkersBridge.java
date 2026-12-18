@@ -101,6 +101,7 @@ public class TinkersBridge {
 	}
 
 	public static void postInit() {
+		registerRepairMaterials();
 		if(TinkersConfig.smeltery) {
 			registerPartCasting();
 			registerShapeMelting();
@@ -147,7 +148,7 @@ public class TinkersBridge {
 					if(foreign != null) {
 						existing = FluidType.getFluidType(foreign);
 						if(existing == null) {
-							existing = new FluidType(TinkerSmeltery.glueBlock, 0, TinkersMaterials.getTemperature(mat), foreign, TinkersMaterials.statsByMat.containsKey(mat));
+							existing = new FluidType(TinkerSmeltery.glueBlock, 0, TinkersMaterials.getTemperature(mat), foreign, false);
 							FluidType.registerFluidType(mat.names[0], existing);
 						}
 						break;
@@ -171,9 +172,9 @@ public class TinkersBridge {
 				fluid = molten;
 			}
 
-			boolean toolpart = TinkersMaterials.statsByMat.containsKey(mat);
-			// Tinkers' postInit picks up every registered fluid type and sets up ore, ingot, nugget, dust and block melting plus casting for it
-			FluidType type = new FluidType(TinkerSmeltery.glueBlock, 0, TinkersMaterials.getTemperature(mat), fluid, toolpart);
+			// Tinkers' postInit picks up every registered fluid type and sets up ore, ingot, nugget, dust and block melting plus casting for it.
+			// Not flagged as a toolpart, the repair inputs that flag would add are registered in registerRepairMaterials so they don't depend on the smeltery.
+			FluidType type = new FluidType(TinkerSmeltery.glueBlock, 0, TinkersMaterials.getTemperature(mat), fluid, false);
 			FluidType.registerFluidType(mat.names[0], type);
 
 			fluidByMat.put(mat, fluid);
@@ -219,6 +220,16 @@ public class TinkersBridge {
 			if(TinkersMaterials.ticIdByMat.containsKey(mat) || mat.smeltable != SmeltingBehavior.SMELTABLE || !mat.traits.contains(MatTraits.METAL)) continue;
 			int id = findMaterialId(mat);
 			if(id != -1) TinkersMaterials.link(mat, id);
+		}
+	}
+
+	/** Ingots and blocks of our own tool materials repair tools and make parts in the part builder, ore dictionary is complete by now */
+	private static void registerRepairMaterials() {
+		for(NTMMaterial mat : ownToolMats) {
+			for(String name : mat.names) {
+				TinkerTools.registerPatternMaterial("ingot" + name, 2, mat.names[0]);
+				TinkerTools.registerPatternMaterial("block" + name, 18, mat.names[0]);
+			}
 		}
 	}
 
