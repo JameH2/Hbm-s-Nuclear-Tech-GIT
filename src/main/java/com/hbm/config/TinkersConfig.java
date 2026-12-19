@@ -27,7 +27,7 @@ public class TinkersConfig {
 
 		enabled = config.get(CATEGORY, "20.00_enabled", true, "Master switch, false makes NTM ignore Tinkers' Construct entirely").getBoolean(true);
 		toolMaterials = config.get(CATEGORY, "20.01_toolMaterials", true, "NTM metals (desh, schrabidium, starmetal...) become Tinkers tool materials").getBoolean(true);
-		materialTraits = config.get(CATEGORY, "20.02_materialTraits", true, "Tools made of NTM metals get their material traits and carry the metal's hazards (radiation, heat...)").getBoolean(true);
+		materialTraits = config.get(CATEGORY, "20.02_materialTraits", true, "Tools made of NTM metals get their material traits (a desh head makes a tool unbreakable), parts carry the metal's hazards (radiation, heat...)").getBoolean(true);
 		smeltery = config.get(CATEGORY, "20.03_smeltery", true, "NTM metals melt in the smeltery and cast on Tinkers casting tables and basins").getBoolean(true);
 		alloys = config.get(CATEGORY, "20.04_alloys", true, "NTM crucible alloys mix in the smeltery, Tinkers alloys (manyullyn, alumite, aluminum brass) mix in the NTM crucible").getBoolean(true);
 		foundryMolds = config.get(CATEGORY, "20.05_foundryMolds", true, "The NTM foundry can cast Tinkers tool parts with molds smithed from a part").getBoolean(true);
