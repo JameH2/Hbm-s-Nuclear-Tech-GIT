@@ -202,14 +202,10 @@ public class TileEntityMachineVacuumCircuit extends TileEntityMachineBase implem
 	public PortDef[] getPorts() {
 		if(cachedPorts == null) {
 			cachedPorts = new PortDef[] {
-				PortDef.make(xCoord + 1, yCoord, zCoord + 1, Library.POS_X),
-				PortDef.make(xCoord + 1, yCoord, zCoord - 1, Library.POS_X),
-				PortDef.make(xCoord - 1, yCoord, zCoord + 1, Library.NEG_X),
-				PortDef.make(xCoord - 1, yCoord, zCoord - 1, Library.NEG_X),
-				PortDef.make(xCoord + 1, yCoord, zCoord + 1, Library.POS_Z),
-				PortDef.make(xCoord - 1, yCoord, zCoord + 1, Library.POS_Z),
-				PortDef.make(xCoord + 1, yCoord, zCoord - 1, Library.NEG_Z),
-				PortDef.make(xCoord - 1, yCoord, zCoord - 1, Library.NEG_Z)
+				PortDef.make(xCoord + 1, yCoord, zCoord + 1, Library.POS_X, Library.POS_Z),
+				PortDef.make(xCoord + 1, yCoord, zCoord - 1, Library.POS_X, Library.NEG_Z),
+				PortDef.make(xCoord - 1, yCoord, zCoord + 1, Library.NEG_X, Library.POS_Z),
+				PortDef.make(xCoord - 1, yCoord, zCoord - 1, Library.NEG_X, Library.NEG_Z)
 			};
 		}
 
