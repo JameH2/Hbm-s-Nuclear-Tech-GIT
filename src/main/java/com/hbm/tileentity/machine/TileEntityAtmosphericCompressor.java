@@ -247,4 +247,17 @@ public class TileEntityAtmosphericCompressor extends TileEntityMachineBase imple
 		return 65536.0D;
 	}
 
+	@Override
+	public void onChunkUnload() {
+		super.onChunkUnload();
+		this.moduleFluidPorts.destroy();
+		this.modulePowerPorts.destroy();
+	}
+
+	@Override
+	public void invalidate() {
+		super.invalidate();
+		this.moduleFluidPorts.destroy();
+		this.modulePowerPorts.destroy();
+	}
 }

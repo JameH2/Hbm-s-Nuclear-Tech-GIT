@@ -91,4 +91,16 @@ public class TileEntityRadiator extends TileEntityCondenser {
 		return 65536.0D;
 	}
 	
+
+	@Override
+	public void onChunkUnload() {
+		super.onChunkUnload();
+		this.moduleFluidPorts.destroy();
+	}
+
+	@Override
+	public void invalidate() {
+		super.invalidate();
+		this.moduleFluidPorts.destroy();
+	}
 }

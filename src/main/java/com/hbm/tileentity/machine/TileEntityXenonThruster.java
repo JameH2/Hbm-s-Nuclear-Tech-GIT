@@ -105,6 +105,8 @@ public class TileEntityXenonThruster extends TileEntityMachineBase implements IP
 	@Override
 	public void invalidate() {
 		super.invalidate();
+		this.moduleFluidPorts.destroy();
+		this.modulePowerPorts.destroy();
 
 		if(hasRegistered) {
 			unregisterPropulsion();
@@ -115,6 +117,8 @@ public class TileEntityXenonThruster extends TileEntityMachineBase implements IP
 	@Override
 	public void onChunkUnload() {
 		super.onChunkUnload();
+		this.moduleFluidPorts.destroy();
+		this.modulePowerPorts.destroy();
 
 		if(hasRegistered) {
 			unregisterPropulsion();

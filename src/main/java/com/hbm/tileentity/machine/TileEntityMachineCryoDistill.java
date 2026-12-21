@@ -309,4 +309,20 @@ public class TileEntityMachineCryoDistill extends TileEntityMachineBase implemen
 	public Object provideGUI(int ID, EntityPlayer player, World world, int x, int y, int z) {
 		return new GUIMachineCryoDistill(player.inventory, this);
 	}
+
+	@Override
+	public void onChunkUnload() {
+		super.onChunkUnload();
+		this.inputFluidPorts.destroy();
+		this.outputFluidPorts.destroy();
+		this.modulePowerPorts.destroy();
+	}
+
+	@Override
+	public void invalidate() {
+		super.invalidate();
+		this.inputFluidPorts.destroy();
+		this.outputFluidPorts.destroy();
+		this.modulePowerPorts.destroy();
+	}
 }

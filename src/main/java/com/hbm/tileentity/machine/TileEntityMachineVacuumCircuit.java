@@ -354,4 +354,15 @@ public class TileEntityMachineVacuumCircuit extends TileEntityMachineBase implem
 		return upgrades;
 	}
 
+	@Override
+	public void onChunkUnload() {
+		super.onChunkUnload();
+		this.modulePowerPorts.destroy();
+	}
+
+	@Override
+	public void invalidate() {
+		super.invalidate();
+		this.modulePowerPorts.destroy();
+	}
 }

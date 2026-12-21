@@ -489,4 +489,17 @@ public abstract class TileEntityTransporterBase extends TileEntityMachineBase im
 		return this.isUseableByPlayer(player);
 	}
 
+	@Override
+	public void onChunkUnload() {
+		super.onChunkUnload();
+		this.moduleFluidPorts.destroy();
+		this.moduleFuelPorts.destroy();
+	}
+
+	@Override
+	public void invalidate() {
+		super.invalidate();
+		this.moduleFluidPorts.destroy();
+		this.moduleFuelPorts.destroy();
+	}
 }

@@ -95,4 +95,16 @@ public class TileEntityAlgaeFilm extends TileEntityMachineBase implements IFluid
 		return new FluidTank[] { tanks[0] };
 	}
 	
+
+	@Override
+	public void onChunkUnload() {
+		super.onChunkUnload();
+		this.moduleFluidPorts.destroy();
+	}
+
+	@Override
+	public void invalidate() {
+		super.invalidate();
+		this.moduleFluidPorts.destroy();
+	}
 }

@@ -94,4 +94,15 @@ public class TileEntityMachineSolarPanel extends TileEntityMachineBase implement
 		return "container.solarPanel";
 	}
 
+	@Override
+	public void onChunkUnload() {
+		super.onChunkUnload();
+		this.modulePowerPorts.destroy();
+	}
+
+	@Override
+	public void invalidate() {
+		super.invalidate();
+		this.modulePowerPorts.destroy();
+	}
 }

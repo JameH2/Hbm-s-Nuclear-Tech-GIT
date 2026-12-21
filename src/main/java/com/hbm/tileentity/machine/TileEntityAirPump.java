@@ -190,6 +190,7 @@ public class TileEntityAirPump extends TileEntityMachineBase implements IFluidSt
 	@Override
 	public void invalidate() {
 		super.invalidate();
+		this.moduleFluidPorts.destroy();
 
 		if(registered) {
 			ChunkAtmosphereManager.proxy.unregisterAtmosphere(this);
@@ -363,4 +364,9 @@ public class TileEntityAirPump extends TileEntityMachineBase implements IFluidSt
 		return true;
 	}
 
+	@Override
+	public void onChunkUnload() {
+		super.onChunkUnload();
+		this.moduleFluidPorts.destroy();
+	}
 }
