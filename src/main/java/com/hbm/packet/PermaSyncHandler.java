@@ -58,7 +58,7 @@ public class PermaSyncHandler {
 		List<Integer> ids = new ArrayList<Integer>();
 		for(Object o : world.playerEntities) {
 			EntityPlayer p = (EntityPlayer) o;
-			if(p.isPotionActive(HbmPotion.death.id)) {
+			if(p.isPotionActive(HbmPotion.astolfization.id)) {
 				ids.add(p.getEntityId());
 			}
 		}

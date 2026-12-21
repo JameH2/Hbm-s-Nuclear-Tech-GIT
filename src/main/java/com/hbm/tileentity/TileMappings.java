@@ -146,7 +146,9 @@ public class TileMappings {
 		put(TileEntityBroadcaster.class, "tileentity_pink_cloud_broadcaster");
 		put(TileEntityMachineSatLinker.class, "tileentity_satlinker");
 		put(TileEntityMachineSatLink.class, "tileentity_satlink");
+		put(TileEntityMachineTrackingRadar.class, "tileentity_tracking_radar");
 		put(TileEntityMachineTapeDrive.class, "tileentity_tape_drive");
+		put(TileEntityMachineTrackingRadar.class, "tileentity_trackking_radar");
 		put(TileEntityReactorResearch.class, "tileentity_small_reactor");
 		put(TileEntityVaultDoorMigration.class, "tileentity_vault_door");
 		put(TileEntityRadiobox.class, "tileentity_radio_broadcaster");
@@ -161,7 +163,6 @@ public class TileMappings {
 		put(TileEntityGeiger.class, "tileentity_geiger");
 		put(TileEntityFF.class, "tileentity_forcefield");
 		put(TileEntityForceField.class, "tileentity_machine_field");
-		put(TileEntityReactorControl.class, "tileentity_reactor_remote_control");
 		put(TileEntityDishControl.class, "tileentity_dish_control");
 		put(TileEntityWasteDrum.class, "tileentity_waste_drum");
 		put(TileEntityDecon.class, "tileentity_decon");
@@ -549,6 +550,7 @@ public class TileMappings {
 		put(TileEntityRadioTorchLogic.class, "tileentity_rtty_logic");
 		put(TileEntityRadioTorchReader.class, "tileentity_rtty_reader");
 		put(TileEntityRadioTorchController.class, "tileentity_rtty_controller");
+		put(TileEntityRadioTorchRelay.class, "tileentity_rtty_relay");
 		put(TileEntityRadioTelex.class, "tileentity_rtty_telex");
 		put(TileEntityRadioAUTOCAL.class, "tileentity_rtty_autocal");
 

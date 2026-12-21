@@ -8,11 +8,13 @@ import com.hbm.config.RadiationConfig;
 import com.hbm.dim.WorldProviderCelestial;
 import com.hbm.entity.missile.EntityRideableRocket;
 import com.hbm.extprop.HbmLivingProps;
+import com.hbm.extprop.HbmPlayerProps;
 import com.hbm.handler.pollution.PollutionHandler.PollutionType;
 import com.hbm.items.IAnimatedItem;
 import com.hbm.items.ModItems;
 import com.hbm.items.armor.IArmorDisableModel;
 import com.hbm.items.armor.IArmorDisableModel.EnumPlayerPart;
+import com.hbm.items.armor.jetpack.JetpackPart;
 import com.hbm.items.weapon.sedna.ItemGunBaseNT;
 import com.hbm.items.armor.ItemModOxy;
 import com.hbm.items.weapon.sedna.factory.XFactoryDrill;
@@ -810,5 +812,23 @@ public class ModEventHandlerRenderer {
 		}
 
 		return Vec3.createVectorHelper(r, g, b);
+	}
+
+	@SubscribeEvent(priority = EventPriority.LOWEST)
+	public void setJetpackRotationsPre(RenderPlayerEvent.Pre event) {
+		GL11.glPushMatrix();
+		
+		ItemStack jetpack = JetpackPart.getWornJetpack(event.entityPlayer);
+		if(jetpack == null) return;
+		HbmPlayerProps props = HbmPlayerProps.getData(event.entityPlayer);
+		if(!props.wasFlying || props.lastJetpackMode == null) return;
+		
+		props.lastJetpackMode.flightModel.handleRotationRendering(event.entityPlayer);
+		event.entityPlayer.limbSwingAmount = 0F;
+	}
+
+	@SubscribeEvent(priority = EventPriority.HIGHEST)
+	public void setJetpackRotationsPost(RenderPlayerEvent.Post event) {
+		GL11.glPopMatrix();
 	}
 }

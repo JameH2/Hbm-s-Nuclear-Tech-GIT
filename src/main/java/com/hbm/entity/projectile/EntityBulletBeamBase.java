@@ -2,15 +2,19 @@ package com.hbm.entity.projectile;
 
 import java.util.List;
 
+import com.hbm.blocks.ModBlocks;
+import com.hbm.blocks.generic.BlockRedBrick;
 import com.hbm.handler.threading.PacketThreading;
 import com.hbm.items.weapon.sedna.BulletConfig;
 import com.hbm.packet.toclient.AuxParticlePacketNT;
+import com.hbm.util.HitscanUtil;
 
 import cpw.mods.fml.common.network.NetworkRegistry.TargetPoint;
 import cpw.mods.fml.common.registry.IEntityAdditionalSpawnData;
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
 import io.netty.buffer.ByteBuf;
+import net.minecraft.block.Block;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.monster.EntityMob;
@@ -22,6 +26,7 @@ import net.minecraft.util.MathHelper;
 import net.minecraft.util.MovingObjectPosition;
 import net.minecraft.util.Vec3;
 import net.minecraft.world.World;
+import net.minecraftforge.common.util.ForgeDirection;
 
 public class EntityBulletBeamBase extends Entity implements IEntityAdditionalSpawnData {
 	
@@ -75,9 +80,7 @@ public class EntityBulletBeamBase extends Entity implements IEntityAdditionalSpa
 		
 		this.setPosition(this.posX, this.posY, this.posZ);
 		
-		this.headingX = (double) (-MathHelper.sin(this.rotationYaw / 180.0F * (float) Math.PI) * MathHelper.cos(this.rotationPitch / 180.0F * (float) Math.PI));
-		this.headingZ = (double) (MathHelper.cos(this.rotationYaw / 180.0F * (float) Math.PI) * MathHelper.cos(this.rotationPitch / 180.0F * (float) Math.PI));
-		this.headingY = (double) (-MathHelper.sin((this.rotationPitch) / 180.0F * (float) Math.PI));
+		setHeadingFromCurrentRotation();
 		
 		double range = 250D;
 		this.headingX *= range;
@@ -90,7 +93,10 @@ public class EntityBulletBeamBase extends Entity implements IEntityAdditionalSpa
 	public void setRotationsFromVector(Vec3 delta) {
 		this.rotationPitch = (float) (-Math.asin(delta.yCoord / delta.lengthVector()) * 180D / Math.PI);
 		this.rotationYaw = (float) (-Math.atan2(delta.xCoord, delta.zCoord) * 180D / Math.PI);
-		
+		setHeadingFromCurrentRotation();
+	}
+	
+	public void setHeadingFromCurrentRotation() {
 		this.headingX = (double) (-MathHelper.sin(this.rotationYaw / 180.0F * (float) Math.PI) * MathHelper.cos(this.rotationPitch / 180.0F * (float) Math.PI));
 		this.headingZ = (double) (MathHelper.cos(this.rotationYaw / 180.0F * (float) Math.PI) * MathHelper.cos(this.rotationPitch / 180.0F * (float) Math.PI));
 		this.headingY = (double) (-MathHelper.sin((this.rotationPitch) / 180.0F * (float) Math.PI));
@@ -141,7 +147,7 @@ public class EntityBulletBeamBase extends Entity implements IEntityAdditionalSpa
 		Vec3 pos = Vec3.createVectorHelper(this.posX, this.posY, this.posZ);
 		Vec3 nextPos = Vec3.createVectorHelper(this.posX + this.headingX, this.posY + this.headingY, this.posZ + this.headingZ);
 		MovingObjectPosition mop = null;
-		if(!this.isSpectral()) mop = this.worldObj.func_147447_a(pos, nextPos, false, true, false);
+		if(!this.isSpectral()) mop = HitscanUtil.hitscanBlocks(worldObj, pos, nextPos, 300, false, true, false, HitscanUtil.BULLET_COLLISION);
 		pos = Vec3.createVectorHelper(this.posX, this.posY, this.posZ);
 		nextPos = Vec3.createVectorHelper(this.posX + this.headingX, this.posY + this.headingY, this.posZ + this.headingZ);
 
@@ -310,6 +316,14 @@ public class EntityBulletBeamBase extends Entity implements IEntityAdditionalSpa
 	
 	protected void onImpact(MovingObjectPosition mop) {
 		if(!worldObj.isRemote) {
+			
+			if(this.config.corrupted && mop.typeOfHit == mop.typeOfHit.BLOCK) {
+				Block b = worldObj.getBlock(mop.blockX, mop.blockY, mop.blockZ);
+				if(b == ModBlocks.brick_red && worldObj.getBlockMetadata(mop.blockX, mop.blockY, mop.blockZ) == 15) {
+					BlockRedBrick.buildShaft(worldObj, mop.blockX, mop.blockY, mop.blockZ, ForgeDirection.getOrientation(mop.sideHit).getOpposite());
+				}
+			}
+			
 			if(this.config.onImpactBeam != null) this.config.onImpactBeam.accept(this, mop);
 		}
 	}

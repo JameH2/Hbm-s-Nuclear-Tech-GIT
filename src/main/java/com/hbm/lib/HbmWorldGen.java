@@ -45,6 +45,8 @@ import net.minecraft.world.biome.BiomeGenPlains;
 import net.minecraft.world.biome.BiomeGenRiver;
 import net.minecraft.world.chunk.IChunkProvider;
 import net.minecraft.world.gen.feature.WorldGenMinable;
+import net.minecraftforge.common.BiomeDictionary;
+import net.minecraftforge.common.BiomeDictionary.Type;
 import net.minecraftforge.common.util.ForgeDirection;
 
 import java.util.Random;
@@ -188,6 +190,10 @@ public class HbmWorldGen implements IWorldGenerator {
 			DungeonToolbox.generateOre(world, rand, i, j, WorldConfig.copperClusterSpawn, 6, 15, 20, ModBlocks.cluster_copper);
 
 			DungeonToolbox.generateOre(world, rand, i, j, WorldConfig.limestoneSpawn, 16, 25, 30, ModBlocks.stone_resource, EnumStoneType.LIMESTONE.ordinal());
+			
+			if(BiomeDictionary.isBiomeOfType(biome, Type.SWAMP)) {
+				DungeonToolbox.generateOre(world, rand, i, j, 3, 16, 55, 10, ModBlocks.dirt, Blocks.dirt);
+			}
 
 			if(rand.nextInt(10) == 0) {
 				int randPosX = i + rand.nextInt(2) + 8;
@@ -488,7 +494,7 @@ public class HbmWorldGen implements IWorldGenerator {
 
 		if(rand.nextInt(4) == 0) {
 			int x = i + rand.nextInt(16) + 8;
-			int y = 6 + rand.nextInt(13);
+			int y = 12 + rand.nextInt(24);
 			int z = j + rand.nextInt(16) + 8;
 
 			if(world.getBlock(x, y, z).isReplaceableOreGen(world, x, y, z, Blocks.stone)) {
