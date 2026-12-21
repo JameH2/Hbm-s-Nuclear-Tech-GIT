@@ -55,12 +55,15 @@ public class GUIPneumoStorageAccess extends GuiInfoContainer {
 		super.initGui();
 		
 		Keyboard.enableRepeatEvents(true);
+		boolean reinit = search != null;
+		String text = reinit ? search.getText() : "";
+		if(reinit) this.mc.playerController.windowClick(this.inventorySlots.windowId, ContainerPneumoStorageAccess.SLOT_CLICK_ID_RESYNC, 0, 0, this.mc.thePlayer);
 		search = new GuiTextField(this.fontRendererObj, guiLeft + 45 + 34, guiTop + 127, 86, 12);
 		search.setTextColor(0xffffff);
 		search.setDisabledTextColour(0xa0a0a0);
 		search.setEnableBackgroundDrawing(false);
 		search.setMaxStringLength(50);
-		search.setText("");
+		search.setText(text);
 		
 		if(this.startFocussed) search.setFocused(true);
 	}
@@ -101,7 +104,7 @@ public class GUIPneumoStorageAccess extends GuiInfoContainer {
 		this.drawCustomInfoStat(x, y, guiLeft + 7, guiTop + 61, 18, 18, x, y, "Sorting: " + EnumChatFormatting.YELLOW + "Internal Name");
 		
 		this.drawCustomInfoStat(x, y, guiLeft + 7, guiTop + 79, 18, 18, x, y, "Focus search by default: " + (this.startFocussed ? EnumChatFormatting.GREEN + "ON" : EnumChatFormatting.RED + "OFF"));
-		this.drawCustomInfoStat(x, y, guiLeft + 7, guiTop + 97, 18, 18, x, y, "Inlude tooltips in search: " + (this.container.detailedSearch ? EnumChatFormatting.GREEN + "ON" : EnumChatFormatting.RED + "OFF"));
+		this.drawCustomInfoStat(x, y, guiLeft + 7, guiTop + 97, 18, 18, x, y, "Include tooltips in search: " + (this.container.detailedSearch ? EnumChatFormatting.GREEN + "ON" : EnumChatFormatting.RED + "OFF"));
 	}
 
 	@Override

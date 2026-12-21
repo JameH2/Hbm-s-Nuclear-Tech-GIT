@@ -356,4 +356,17 @@ public class TileEntityHydroponic extends TileEntityMachineBase implements IGUIP
 	@Override public void setPower(long power) { this.power = power; }
 	@Override public long getMaxPower() { return maxPower; }
 
+	@Override
+	public void onChunkUnload() {
+		super.onChunkUnload();
+		this.moduleFluidPorts.destroy();
+		this.modulePowerPorts.destroy();
+	}
+
+	@Override
+	public void invalidate() {
+		super.invalidate();
+		this.moduleFluidPorts.destroy();
+		this.modulePowerPorts.destroy();
+	}
 }

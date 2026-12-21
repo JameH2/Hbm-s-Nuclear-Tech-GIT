@@ -17,6 +17,7 @@ import com.hbm.inventory.RecipesCommon.ComparableStack;
 import com.hbm.inventory.RecipesCommon.OreDictStack;
 import com.hbm.inventory.fluid.Fluids;
 import com.hbm.inventory.recipes.loader.SerializableRecipe;
+import com.hbm.items.ItemEnums.EnumBacteriaType;
 import com.hbm.items.ItemEnums.EnumCasingType;
 import com.hbm.items.ModItems;
 import com.hbm.items.weapon.sedna.factory.GunFactory.EnumAmmo;
@@ -49,6 +50,7 @@ public class AmmoPressRecipes extends SerializableRecipe {
 		OreDictStack gunmetal = new OreDictStack(GUNMETAL.plate());
 		ComparableStack smokeful = new ComparableStack(Items.gunpowder);
 		ComparableStack rocket = new ComparableStack(ModItems.rocket_fuel);
+		ComparableStack atx = new ComparableStack(ModItems.bacteria, 1, EnumBacteriaType.ANTHRAX_MUTATED);
 		ComparableStack cSmall = new ComparableStack(ModItems.casing, 1, EnumCasingType.SMALL);
 		ComparableStack cBig = new ComparableStack(ModItems.casing, 1, EnumCasingType.LARGE);
 		ComparableStack sSmall = new ComparableStack(ModItems.casing, 1, EnumCasingType.SMALL_STEEL);
@@ -266,6 +268,10 @@ public class AmmoPressRecipes extends SerializableRecipe {
 				null,	wp,			null,
 				null,	smokeless,	null,
 				null,	sShell,		null));
+		recipes.add(new AmmoPressRecipe(DictFrame.fromOne(ModItems.ammo_standard, EnumAmmo.G12_ANTHRAX, 6),
+				null,	atx,			null,
+				null,	smokeless,	null,
+				null,	sShell,		null));
 
 		recipes.add(new AmmoPressRecipe(DictFrame.fromOne(ModItems.ammo_standard, EnumAmmo.G10, 4),
 				null,	nugget.copy(8),		null,
@@ -357,6 +363,11 @@ public class AmmoPressRecipes extends SerializableRecipe {
 				wp,		he,		null,
 				null,	cBig,	null,
 				null,	rocket,	null));
+		
+		recipes.add(new AmmoPressRecipe(DictFrame.fromOne(ModItems.ammo_standard, EnumAmmo.ROCKET_MICRO, 9),
+				null,	dyn,				null,
+				null,	cBig,				null,
+				null,	smokeless.copy(2),	null));
 
 		OreDictStack sPlate = new OreDictStack(STEEL.plate());
 		ComparableStack napalm = new ComparableStack(ModItems.canister_napalm);

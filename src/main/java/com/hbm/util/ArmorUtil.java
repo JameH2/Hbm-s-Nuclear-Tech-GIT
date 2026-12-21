@@ -123,6 +123,7 @@ public class ArmorUtil {
 		}
 	}
 
+	//TODO: use an AT instead of reflection
 	public static void resetFlightTime(EntityPlayer player) {
 
 		if(player instanceof EntityPlayerMP) {

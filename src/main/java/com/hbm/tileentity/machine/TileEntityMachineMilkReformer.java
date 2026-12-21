@@ -216,4 +216,17 @@ public class TileEntityMachineMilkReformer extends TileEntityMachineBase impleme
 		return dir != ForgeDirection.UNKNOWN && dir != ForgeDirection.DOWN;
 	}
 
+	@Override
+	public void onChunkUnload() {
+		super.onChunkUnload();
+		this.moduleFluidPorts.destroy();
+		this.modulePowerPorts.destroy();
+	}
+
+	@Override
+	public void invalidate() {
+		super.invalidate();
+		this.moduleFluidPorts.destroy();
+		this.modulePowerPorts.destroy();
+	}
 }

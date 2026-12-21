@@ -15,11 +15,12 @@ import net.minecraftforge.common.DimensionManager;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.LinkedHashMap;
 import java.util.Map.Entry;
 
 public class SatelliteSavedData extends WorldSavedData {
 	
-	public final HashMap<Integer, SatelliteBase> sats = new HashMap<>();
+	public final LinkedHashMap<Integer, SatelliteBase> sats = new LinkedHashMap();
 
 	/**
 	 * Constructor used for deserialization

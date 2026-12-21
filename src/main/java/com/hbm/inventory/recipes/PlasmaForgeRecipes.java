@@ -28,6 +28,7 @@ import com.hbm.items.machine.ItemFluidIcon;
 import com.hbm.items.machine.ItemBatteryPack.EnumBatteryPack;
 import com.hbm.items.machine.ItemCircuit.EnumCircuitType;
 import com.hbm.items.machine.ItemDrive.EnumDriveType;
+import com.hbm.items.special.ItemSingularity.EnumSingularityType;
 
 import net.minecraft.item.ItemStack;
 
@@ -59,6 +60,14 @@ public class PlasmaForgeRecipes extends GenericRecipes<PlasmaForgeRecipe> {
 				.outputItems(DictFrame.fromOne(ModItems.part_generic, EnumPartType.HDE))
 				.inputItems(new OreDictStack(ANY_BISMOIDBRONZE.plateCast(), 2), new OreDictStack(CMB.plateWelded(), 1), new ComparableStack(ModItems.ingot_cft))
 				.inputFluids(new FluidStack(Fluids.STELLAR_FLUX, 4_000)));
+		this.register((PlasmaForgeRecipe) new PlasmaForgeRecipe("plsm.bhole").setInputEnergy(10_000_000).setup(1_200, 10_000_000L)
+				.outputItems(DictFrame.fromOne(ModItems.singularity, EnumSingularityType.BHOLE))
+				.inputItems(new ComparableStack(ModItems.singularity, 1, EnumSingularityType.STANDARD))
+				.inputFluids(new FluidStack(Fluids.STELLAR_FLUX, 16_000)));
+		this.register((PlasmaForgeRecipe) new PlasmaForgeRecipe("plsm.sparksing").setInputEnergy(10_000_000).setup(1_200, 10_000_000L)
+				.outputItems(DictFrame.fromOne(ModItems.singularity, EnumSingularityType.SPARK))
+				.inputItems(new ComparableStack(ModItems.singularity, 1, EnumSingularityType.STANDARD), new ComparableStack(ModItems.powder_spark_mix, 24), new ComparableStack(ModItems.particle_sparkticle, 1))
+				.inputFluids(new FluidStack(Fluids.ASCHRAB, 4_000)));
 
 		// Expensive mode
 		this.register((PlasmaForgeRecipe) new PlasmaForgeRecipe("plsm.exsteelplating").setInputEnergy(1_000_000).setup(40, 100_000L)
@@ -280,7 +289,7 @@ public class PlasmaForgeRecipes extends GenericRecipes<PlasmaForgeRecipe> {
 
 		// really, really boring fucking temp recipes
 		this.register((PlasmaForgeRecipe) new PlasmaForgeRecipe("plsm.dfccore").setInputEnergy(50_000_000).setup(12_000, 100_000_000).outputItems(new ItemStack(ModBlocks.dfc_core)).inputFluids(new FluidStack(Fluids.STELLAR_FLUX, 12_000))
-				.inputItems(new OreDictStack(OSMIRIDIUM.plateWelded(), 16), new OreDictStack(DNT.wireDense(), 16), new ComparableStack(ModItems.circuit, 12, EnumCircuitType.CONTROLLER_QUANTUM), new ComparableStack(ModItems.singularity_spark), new ComparableStack(ModItems.powder_chlorophyte, 64)));
+				.inputItems(new OreDictStack(OSMIRIDIUM.plateWelded(), 16), new OreDictStack(DNT.wireDense(), 16), new ComparableStack(ModItems.circuit, 12, EnumCircuitType.CONTROLLER_QUANTUM), new ComparableStack(ModItems.singularity, 1, EnumSingularityType.SPARK), new ComparableStack(ModItems.powder_chlorophyte, 64)));
 		this.register((PlasmaForgeRecipe) new PlasmaForgeRecipe("plsm.dfcemitter").setInputEnergy(50_000_000).setup(1_200, 10_000_000).outputItems(new ItemStack(ModBlocks.dfc_emitter)).inputFluids(new FluidStack(Fluids.STELLAR_FLUX, 4_000))
 				.inputItems(new OreDictStack(OSMIRIDIUM.plateWelded(), 16), new OreDictStack(STAR.wireDense(), 16), new ComparableStack(ModItems.circuit, 8, EnumCircuitType.CONTROLLER_QUANTUM), new ComparableStack(ModItems.circuit, 4, EnumCircuitType.CRYSTAL)));
 		this.register((PlasmaForgeRecipe) new PlasmaForgeRecipe("plsm.dfcreceiver").setInputEnergy(50_000_000).setup(1_200, 10_000_000).outputItems(new ItemStack(ModBlocks.dfc_receiver)).inputFluids(new FluidStack(Fluids.STELLAR_FLUX, 4_000))
@@ -332,8 +341,16 @@ public class PlasmaForgeRecipes extends GenericRecipes<PlasmaForgeRecipe> {
 						new OreDictStack(OSMIRIDIUM.plateWelded(), 16),
 						new OreDictStack(CMB.plateWelded(), 16),
 						new OreDictStack(DNT.wireDense(), 16),
-						new ComparableStack(ModItems.singularity_spark),
+						new ComparableStack(ModItems.singularity, 1, EnumSingularityType.SPARK),
 						new ComparableStack(ModItems.circuit, 16, EnumCircuitType.CONTROLLER_QUANTUM)));
+		this.register((PlasmaForgeRecipe) new PlasmaForgeRecipe("plsm.dfccoresing").setInputEnergy(50_000_000).setup(1_200, 10_000_000).outputItems(new ItemStack(ModItems.ams_core_sing))
+				.inputItems(new ComparableStack(ModItems.singularity, 1, EnumSingularityType.STANDARD), new OreDictStack(SBD.wireDense(), 16), new ComparableStack(ModItems.plate_euphemium, 16)));
+		this.register((PlasmaForgeRecipe) new PlasmaForgeRecipe("plsm.dfccorewormhole").setInputEnergy(50_000_000).setup(1_200, 10_000_000).outputItems(new ItemStack(ModItems.ams_core_wormhole)).inputFluids(new FluidStack(Fluids.ASCHRAB, 16_000))
+				.inputItems(new ComparableStack(ModItems.singularity, 1, EnumSingularityType.BHOLE), new OreDictStack(SBD.wireDense(), 32), new ComparableStack(ModItems.plate_dineutronium, 16)));
+		this.register((PlasmaForgeRecipe) new PlasmaForgeRecipe("plsm.dfccoreeoh").setInputEnergy(50_000_000).setup(1_200, 10_000_000).outputItems(new ItemStack(ModItems.ams_core_eyeofharmony)).inputFluids(new FluidStack(Fluids.ASCHRAB, 16_000))
+				.inputItems(new ComparableStack(ModItems.singularity, 1, EnumSingularityType.BHOLE), new OreDictStack(SBD.wireDense(), 32), new ComparableStack(ModItems.plate_dalekanium, 64), new ComparableStack(ModItems.part_generic, 32, EnumPartType.HDE)));
+		this.register((PlasmaForgeRecipe) new PlasmaForgeRecipe("plsm.dfccorespark").setInputEnergy(50_000_000).setup(1_200, 10_000_000).outputItems(new ItemStack(ModItems.ams_core_thingy)).inputFluids(new FluidStack(Fluids.STELLAR_FLUX, 64_000))
+				.inputItems(new ComparableStack(ModItems.singularity, 1, EnumSingularityType.SPARK), new OreDictStack(SBD.wireDense(), 64), new OreDictStack(STAR.wireDense(), 64), new ComparableStack(ModItems.part_generic, 32, EnumPartType.HDE), new ComparableStack(ModItems.plate_dineutronium, 64)));
 	}
 
 	@Override

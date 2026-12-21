@@ -55,6 +55,7 @@ public class TileEntityMachineAlkylation extends TileEntityMachineBase implement
 		
 		if(!worldObj.isRemote) {
 			moduleFluidPorts.update(getPorts());
+			modulePowerPorts.update(getPorts());
 			
 			if(worldObj.getTotalWorldTime() % 2 == 0) alkylate();
 			
@@ -190,5 +191,19 @@ public class TileEntityMachineAlkylation extends TileEntityMachineBase implement
 	public void readNBT(NBTTagCompound nbt) {
 		NBTTagCompound data = nbt.getCompoundTag(NBT_PERSISTENT_KEY);
 		for(int i = 0; i < tanks.length; i++) this.tanks[i].readFromNBT(data, "t" + i);
+	}
+
+	@Override
+	public void onChunkUnload() {
+		super.onChunkUnload();
+		this.moduleFluidPorts.destroy();
+		this.modulePowerPorts.destroy();
+	}
+
+	@Override
+	public void invalidate() {
+		super.invalidate();
+		this.moduleFluidPorts.destroy();
+		this.modulePowerPorts.destroy();
 	}
 }

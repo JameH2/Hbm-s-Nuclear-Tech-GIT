@@ -2,7 +2,9 @@ package com.hbm.saveddata.satellites;
 
 import com.google.common.collect.HashBiMap;
 import com.hbm.dim.SolarSystem;
+import com.hbm.inventory.RecipesCommon.ComparableStack;
 import com.hbm.items.ModItems;
+import com.hbm.items.special.ItemSatellite.EnumSatType;
 import com.hbm.saveddata.SatelliteSavedData;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
@@ -10,18 +12,18 @@ import net.minecraft.world.World;
 import net.minecraftforge.common.DimensionManager;
 
 import java.util.HashMap;
+import java.util.Map.Entry;
 
 public class XSatelliteRegistry {
-	
+
 	public static final HashBiMap<Integer, Class<? extends SatelliteBase>> idToClass = HashBiMap.create(20);
-	public static final HashMap<Item, Class<? extends SatelliteBase>> itemToClass = new HashMap<>();
+	public static final HashMap<Integer, ItemStack> idToIcon = new HashMap<>();
+	public static final HashMap<ComparableStack, Class<? extends SatelliteBase>> itemToClass = new HashMap<>();
 	private static final HashMap<Class<? extends SatelliteBase>, float[]> satelliteColors = new HashMap<>();
 
 	private static int currentId;
-	
-	public static void register() {
 
-		// no enum items, sorry
+	public static void register() {
 
 		registerSatellite(SatelliteMapper.class, ModItems.sat_mapper, 0.538F, 1.0F, 0.523F);
 		registerSatellite(SatelliteScanner.class, ModItems.sat_scanner, 0.544F, 0.680F, 1.0F);
@@ -38,24 +40,41 @@ public class XSatelliteRegistry {
 		registerSatellite(SatelliteDetector.class, ModItems.sat_detector, 0.1F, 0.2F, 0.3F);
 		registerSatellite(SatelliteRayScan.class, ModItems.sat_ray_scan, 0.1F, 0.2F, 0.3F);
 		registerSatellite(SatelliteScience.class, ModItems.sat_science, 0.2F, 0.64F, 0.8F);
+		registerSatellite(SatelliteASAT.class, new ItemStack(ModItems.satellite, 1, EnumSatType.ASAT.ordinal()), 0.8F, 0.25F, 0.25F);
 
 	}
 
-	/**
-	 * Register satellite.
-	 * @param sat - Satellite class
-	 * @param item - Satellite item (which will be placed in a rocket)
-	 */
 	public static void registerSatellite(Class<? extends SatelliteBase> sat, Item item, float r, float g, float b) {
-		if(!itemToClass.containsKey(item) && !itemToClass.containsValue(sat)) {
-			idToClass.put(currentId++, sat);
-			itemToClass.put(item, sat);
+		registerSatellite(sat, new ItemStack(item), r, g, b);
+	}
+
+	public static void registerSatellite(Class<? extends SatelliteBase> sat, ItemStack stack, float r, float g, float b) {
+		ComparableStack key = new ComparableStack(stack).makeSingular();
+		if(!itemToClass.containsKey(key) && !itemToClass.containsValue(sat)) {
+			int id = currentId++;
+			idToClass.put(id, sat);
+			idToIcon.put(id, stack);
+			itemToClass.put(key, sat);
 			satelliteColors.put(sat, new float[] { r, g, b });
 		}
 	}
 
+	public static Class<? extends SatelliteBase> getClassFromItem(Item item) {
+		for(Entry<ComparableStack, Class<? extends SatelliteBase>> entry : itemToClass.entrySet()) {
+			if(entry.getKey().item == item) return entry.getValue();
+		}
+		return null;
+	}
+
+	public static Class<? extends SatelliteBase> getClassFromStack(ItemStack stack) {
+		if(stack == null || stack.getItem() == null) return null;
+		Class<? extends SatelliteBase> sat = itemToClass.get(new ComparableStack(stack).makeSingular());
+		if(sat == null && !stack.getItem().getHasSubtypes()) sat = getClassFromItem(stack.getItem());
+		return sat;
+	}
+
 	public static boolean isSatelliteItem(Item item) {
-		return itemToClass.containsKey(item);
+		return getClassFromItem(item) != null;
 	}
 
 	public static int getTargetDimensionId(Class<? extends SatelliteBase> satelliteClass, int fallbackDimensionId) {
@@ -68,7 +87,7 @@ public class XSatelliteRegistry {
 
 	public static int getTargetDimensionId(ItemStack stack, int fallbackDimensionId) {
 		if(stack == null || stack.getItem() == null) return fallbackDimensionId;
-		return getTargetDimensionId(itemToClass.get(stack.getItem()), fallbackDimensionId);
+		return getTargetDimensionId(getClassFromStack(stack), fallbackDimensionId);
 	}
 	
 	public static void orbit(World world, ItemStack stack, int freq, double x, double y, double z) {
@@ -111,6 +130,20 @@ public class XSatelliteRegistry {
 		}
 	}
 	
+	public static int getFreqFromTargetId(World world, String targetId) {
+		if(targetId == null || targetId.isEmpty()) return -1;
+		
+		SatelliteSavedData data = SatelliteSavedData.getData(world);
+		
+		for(Entry<Integer, SatelliteBase> sat : data.sats.entrySet()) {
+			if(targetId.equals(sat.getValue().getPositionData())) {
+				return sat.getKey();
+			}
+		}
+		
+		return -1;
+	}
+	
 	public static SatelliteBase createFromId(int i) {
 		try {
 			Class<? extends SatelliteBase> c = idToClass.get(i);
@@ -127,14 +160,14 @@ public class XSatelliteRegistry {
 	
 	public static SatelliteBase createFromItem(ItemStack stack) {
 		try {
-			return itemToClass.get(stack.getItem()).newInstance();
+			return getClassFromStack(stack).newInstance();
 		} catch(Exception e) { }
 		return null;
 	}
 	
 
 	public static float[] getRegisteredColor(Item item) {
-		Class<? extends SatelliteBase> satelliteClass = itemToClass.get(item);
+		Class<? extends SatelliteBase> satelliteClass = getClassFromItem(item);
 		if(satelliteClass == null) {
 			throw new IllegalStateException("No satellite class registered for item: " + item);
 		}

@@ -165,4 +165,15 @@ public class TileEntityDysonConverterHE extends TileEntityMachineBase implements
 		return 65536.0D;
 	}
 
+	@Override
+	public void onChunkUnload() {
+		super.onChunkUnload();
+		this.modulePowerPorts.destroy();
+	}
+
+	@Override
+	public void invalidate() {
+		super.invalidate();
+		this.modulePowerPorts.destroy();
+	}
 }

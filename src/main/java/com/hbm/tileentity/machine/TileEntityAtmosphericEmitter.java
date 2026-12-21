@@ -147,11 +147,16 @@ public class TileEntityAtmosphericEmitter extends TileEntityLoadedBase implement
 	}
 
 	@Override public void onChunkUnload() {
+		super.onChunkUnload();
+		this.moduleFluidPorts.destroy();
+		this.modulePowerPorts.destroy();
 		if(audio != null) { audio.stopSound(); audio = null; }
 	}
 
 	@Override public void invalidate() {
 		super.invalidate();
+		this.moduleFluidPorts.destroy();
+		this.modulePowerPorts.destroy();
 		if(audio != null) { audio.stopSound(); audio = null; }
 	}
 

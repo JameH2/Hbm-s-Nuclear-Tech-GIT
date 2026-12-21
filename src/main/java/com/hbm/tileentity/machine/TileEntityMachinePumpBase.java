@@ -48,6 +48,7 @@ public abstract class TileEntityMachinePumpBase extends TileEntityLoadedBase imp
 		validBlocks.add(ModBlocks.vinyl_sand);
 		validBlocks.add(ModBlocks.rubber_silt);
 		validBlocks.add(ModBlocks.rubber_grass);
+		validBlocks.add(ModBlocks.dirt);
 	}
 
 	public FluidTank water;

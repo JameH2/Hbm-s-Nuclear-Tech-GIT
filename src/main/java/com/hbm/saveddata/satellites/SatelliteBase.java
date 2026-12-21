@@ -3,6 +3,8 @@ package com.hbm.saveddata.satellites;
 import org.lwjgl.opengl.GL11;
 
 import com.hbm.lib.RefStrings;
+import java.util.Random;
+
 import com.hbm.entity.missile.EntitySatellitePod;
 import com.hbm.items.machine.ItemDrive.EnumDriveType;
 import com.hbm.tileentity.network.RTTYSystem;
@@ -38,6 +40,9 @@ public abstract class SatelliteBase {
 	public static final String DEFAULT_OWNER = "None";
 	public static final float DEFAULT_PHASE_OFFSET = 0.0F;
 	
+	public static Random rand = new Random();
+	public int id = -1;
+	
 	public static final String CHAN_SATLINK = "SAT_LINK";
 
 	public static final String CMD_SETTARGET = "settarget";
@@ -46,6 +51,7 @@ public abstract class SatelliteBase {
 	public static final String CMD_GETTARGETZ = "gettargetz";
 
 	private static final ResourceLocation satelliteTexture = new ResourceLocation(RefStrings.MODID, "textures/misc/space/satellite.png");
+	public static final String CMD_GETPOSITIONDATA = "getpositiondata";
 	
 	public int targetX;
 	public int targetZ;
@@ -53,6 +59,10 @@ public abstract class SatelliteBase {
 	public boolean isDirty = false;
 	
 	public String tx = "";
+	/* Positional data for intercepts */
+	public int posX;
+	public int posY;
+	public int posZ;
 
 	public float inclination = DEFAULT_INCLINATION;
 	public float altitude = DEFAULT_ALTITUDE_KM;
@@ -75,7 +85,15 @@ public abstract class SatelliteBase {
 	public ItemStack[] requestableSlots = new ItemStack[0];
 	
 	public int getID() {
-		return XSatelliteRegistry.idToClass.inverse().get(this.getClass());
+		if(id == -1) {
+			id = XSatelliteRegistry.idToClass.inverse().get(this.getClass());
+		}
+		return id;
+	}
+	
+	/** If this satellite can be detected by tracking radar and targetable by ASAT weapons */
+	public boolean isTrackable() {
+		return true;
 	}
 	
 	public abstract String getType();
@@ -86,6 +104,9 @@ public abstract class SatelliteBase {
 		nbt.setInteger("targetX", targetX);
 		nbt.setInteger("targetZ", targetZ);
 		nbt.setString("tx", tx);
+		nbt.setInteger("posX", posX);
+		nbt.setInteger("posY", posY);
+		nbt.setInteger("posZ", posZ);
 
 		nbt.setFloat("satInclination", inclination);
 		nbt.setFloat("satAltitude", altitude);
@@ -127,6 +148,13 @@ public abstract class SatelliteBase {
 		colorR = nbt.hasKey("satColorR") ? nbt.getFloat("satColorR") : registeredColor[0];
 		colorG = nbt.hasKey("satColorG") ? nbt.getFloat("satColorG") : registeredColor[1];
 		colorB = nbt.hasKey("satColorB") ? nbt.getFloat("satColorB") : registeredColor[2];
+		if(nbt.hasKey("posX")) {
+			this.posX = nbt.getInteger("posX");
+			this.posY = nbt.getInteger("posY");
+			this.posZ = nbt.getInteger("posZ");
+		} else {
+			this.generateNewPositionInfo();
+		}
 
 		if(nbt.hasKey("driveInput")) this.driveInput = EnumUtil.grabEnumSafely(EnumDriveType.class, nbt.getInteger("driveInput")); else this.driveInput = null;
 		if(nbt.hasKey("driveOutput")) this.driveOutput = EnumUtil.grabEnumSafely(EnumDriveType.class, nbt.getInteger("driveOutput")); else this.driveOutput = null;
@@ -187,7 +215,8 @@ public abstract class SatelliteBase {
 	
 	/** When a satellite is created, i.e. this frequency is occupied for the first time */
 	public void onOrbit(World world, double x, double y, double z) {
-		setTarget((int) Math.floor(x), (int) Math.floor(z));
+		this.setTarget((int) Math.floor(x), (int) Math.floor(z));
+		this.generateNewPositionInfo();
 		
 		RTTYSystem.broadcast(world, CHAN_SATLINK, "Established connection to " + getType() + " at " + targetX + " / " + targetZ);
 	}
@@ -245,6 +274,11 @@ public abstract class SatelliteBase {
 		
 		if(cmd[0].equals(CMD_GETTARGETZ)) {
 			this.tx = "" + targetZ;
+			return;
+		}
+		
+		if(cmd[0].equals(CMD_GETPOSITIONDATA)) {
+			this.tx = this.getPositionData();
 			return;
 		}
 	}
@@ -486,5 +520,15 @@ public abstract class SatelliteBase {
 	
 	public void markDirty() {
 		this.isDirty = true;
+	}
+	
+	protected void generateNewPositionInfo() {
+		this.posX = rand.nextInt(100_000);
+		this.posY = rand.nextInt(100_000);
+		this.posZ = rand.nextInt(100_000);
+	}
+	
+	public String getPositionData() {
+		return this.posX + "-" + this.posY + "-" + this.posZ;
 	}
 }

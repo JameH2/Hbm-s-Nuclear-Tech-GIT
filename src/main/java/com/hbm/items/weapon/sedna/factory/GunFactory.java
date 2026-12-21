@@ -2,6 +2,7 @@ package com.hbm.items.weapon.sedna.factory;
 
 import java.util.function.BiConsumer;
 
+import com.hbm.handler.Identity;
 import com.hbm.interfaces.IOrderedEnum;
 import com.hbm.items.ItemEnumMulti;
 import com.hbm.items.ModItems;
@@ -19,6 +20,7 @@ import com.hbm.main.MainRegistry;
 import com.hbm.particle.SpentCasing;
 import com.hbm.particle.SpentCasing.CasingType;
 
+import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 
@@ -83,6 +85,7 @@ public class GunFactory {
 		XFactoryTool.init();
 		XFactoryDrill.init();
 		XFactoryPA.init();
+		XFactoryJetpack.init();
 		
 		ModItems.weapon_mod_test = new ItemEnumMulti(EnumModTest.class, true, true).setUnlocalizedName("weapon_mod_test").setMaxStackSize(1);
 		ModItems.weapon_mod_generic = new ItemEnumMulti(EnumModGeneric.class, true, true).setUnlocalizedName("weapon_mod_generic").setMaxStackSize(1).setCreativeTab(MainRegistry.weaponTab);
@@ -91,6 +94,19 @@ public class GunFactory {
 
 		/// PROXY BULLSHIT ///
 		MainRegistry.proxy.registerGunCfg();
+	}
+	
+	public static void grantCorruptedItem(EntityPlayer player) {
+		
+		/// preliminary crap code ///
+		int id = Identity.value % 3;
+		ItemStack stack = id == 0 ? new ItemStack(ModItems.gun_henry_counter) : id == 2 ? new ItemStack(ModItems.gun_minigun_hell) : new ItemStack(ModItems.gun_missile_launcher_laser);
+		stack.setItemDamage(666);
+		if(!player.inventory.addItemStackToInventory(stack)) {
+			player.dropPlayerItemWithRandomChoice(stack, false);
+		} else {
+			player.inventoryContainer.detectAndSendChanges();
+		}
 	}
 	
 	public static BiConsumer<ItemStack, LambdaContext> LAMBDA_DEBUG_DECIDER = (stack, ctx) -> {
@@ -128,6 +144,8 @@ public class GunFactory {
 		P45_SP, P45_FMJ, P45_JHP, P45_AP, P45_DU,
 		CT_HOOK, CT_MORTAR, CT_MORTAR_CHARGE,
 		NUKE_BALEFIRE, BMG50_SM,
+		ROCKET_MICRO,
+		G12_ANTHRAX,
 		
 		//ONLY ADD NEW ENTRIES AT THE BOTTOM TO AVOID SHIFTING!
 		;
@@ -144,10 +162,11 @@ public class GunFactory {
 			R762_SP, R762_FMJ, R762_JHP, R762_AP, R762_DU, R762_HE,
 			BMG50_SP, BMG50_FMJ, BMG50_JHP, BMG50_AP, BMG50_DU, BMG50_SM, BMG50_HE,
 			B75, B75_INC, B75_EXP,
-			G12_BP, G12_BP_MAGNUM, G12_BP_SLUG, G12, G12_SLUG, G12_FLECHETTE, G12_MAGNUM, G12_EXPLOSIVE, G12_PHOSPHORUS,
+			G12_BP, G12_BP_MAGNUM, G12_BP_SLUG, G12, G12_SLUG, G12_FLECHETTE, G12_MAGNUM, G12_EXPLOSIVE, G12_PHOSPHORUS, G12_ANTHRAX,
 			G10, G10_SHRAPNEL, G10_DU, G10_SLUG, G10_EXPLOSIVE,
 			G26_FLARE, G26_FLARE_SUPPLY, G26_FLARE_WEAPON,
 			G40_HE, G40_HEAT, G40_DEMO, G40_INC, G40_PHOSPHORUS,
+			ROCKET_MICRO,
 			ROCKET_HE, ROCKET_HEAT, ROCKET_DEMO, ROCKET_INC, ROCKET_PHOSPHORUS,
 			FLAME_DIESEL, FLAME_GAS, FLAME_NAPALM, FLAME_BALEFIRE,
 			CAPACITOR, CAPACITOR_OVERCHARGE, CAPACITOR_IR,

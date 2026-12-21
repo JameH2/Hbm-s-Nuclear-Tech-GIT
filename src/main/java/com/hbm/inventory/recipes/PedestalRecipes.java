@@ -36,6 +36,11 @@ public class PedestalRecipes extends SerializableRecipe {
 	@Override
 	public void registerDefaults() {
 
+		register(new PedestalRecipe(new ItemStack(ModItems.key_red),
+				null,																			new ComparableStack(ModItems.item_secret, 1, EnumSecretType.SELENIUM_STEEL),	null,
+				new ComparableStack(ModItems.item_secret, 1, EnumSecretType.SELENIUM_STEEL),	new ComparableStack(ModItems.key_red_cracked),									new ComparableStack(ModItems.item_secret, 1, EnumSecretType.SELENIUM_STEEL),
+				null,																			new ComparableStack(ModItems.gem_alexandrite),									null));
+
 		register(new PedestalRecipe(new ItemStack(ModItems.gun_light_revolver_dani),
 				null,							new OreDictStack(PB.plate()),						null,
 				new OreDictStack(GOLD.plate()),	new ComparableStack(ModItems.gun_light_revolver),	new OreDictStack(GOLD.plate()),

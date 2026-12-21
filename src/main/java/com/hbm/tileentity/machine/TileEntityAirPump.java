@@ -191,6 +191,7 @@ public class TileEntityAirPump extends TileEntityMachineBase implements IFluidSt
 	@Override
 	public void invalidate() {
 		super.invalidate();
+		this.moduleFluidPorts.destroy();
 
 		if(registered) {
 			ChunkAtmosphereManager.proxy.unregisterAtmosphere(this);
@@ -382,5 +383,11 @@ public class TileEntityAirPump extends TileEntityMachineBase implements IFluidSt
 		if((PREFIX_VALUE + "maxFill").equals(name))		return	"" + tank.getMaxFill();
 		if((PREFIX_VALUE + "isSealed").equals(name))	return	"" + (hasSeal() ? 1 : 0);
 		return null;
+  }
+  
+	@Override
+	public void onChunkUnload() {
+		super.onChunkUnload();
+		this.moduleFluidPorts.destroy();
 	}
 }

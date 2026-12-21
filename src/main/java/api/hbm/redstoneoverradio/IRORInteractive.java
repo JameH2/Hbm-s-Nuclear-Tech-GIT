@@ -47,6 +47,10 @@ public interface IRORInteractive extends IRORInfo {
 		return result;
 	}
 	
+	public static long parseLong(String val) {
+		return parseLong(val, Long.MIN_VALUE, Long.MAX_VALUE);
+	}
+	
 	public static long parseLong(String val, long min, long max) {
 		long result = 0;
 		try { result = Long.parseLong(val); } catch(Exception x) {
@@ -54,5 +58,20 @@ public interface IRORInteractive extends IRORInfo {
 		}
 		if(result < min || result > max) throw new RORFunctionException(EX_FORMAT);
 		return result;
+	}
+	
+	public static boolean parseBool(String val) {
+		switch (val.toLowerCase()) {
+			case "1":
+			case "true":
+			case "on":
+				return true;
+			case "0":
+			case "false":
+			case "off":
+				return false;
+			default:
+				throw new RORFunctionException(EX_FORMAT);
+		}
 	}
 }

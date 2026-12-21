@@ -18,6 +18,7 @@ import com.hbm.render.tileentity.RenderArcFurnace;
 import com.hbm.render.util.BeamPronter;
 import com.hbm.render.util.BeamPronter.EnumBeamType;
 import com.hbm.render.util.BeamPronter.EnumWaveType;
+import com.hbm.util.Clock;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.ActiveRenderInfo;
@@ -102,6 +103,13 @@ public class LegoClient {
 		double length = bullet.prevVelocity + (bullet.velocity - bullet.prevVelocity) * interp;
 		if(length <= 0) return;
 		renderBulletStandard(Tessellator.instance, 0x7F006E, 0xFF7FED, length, true);
+	};
+	
+	public static BiConsumer<EntityBulletBaseMK4, Float> RENDER_SWORD_BEAM = (bullet, interp) -> {
+		double length = bullet.prevVelocity + (bullet.velocity - bullet.prevVelocity) * interp;
+		if(length <= 0) return;
+		boolean blink = Clock.get_ms() % 250 < 125;
+		renderBulletStandard(Tessellator.instance, blink ? 0xff8000 : 0x0080ff, blink ? 0xffd0b0 : 0xb0d0ff, length, 0.0625D, 0.03125D, true);
 	};
 	
 	public static void renderBulletStandard(Tessellator tess, int dark, int light, double length, boolean fullbright) { renderBulletStandard(tess, dark, light, length, 0.03125D, 0.03125D * 0.25D, fullbright); }
@@ -238,6 +246,27 @@ public class LegoClient {
 		Minecraft.getMinecraft().getTextureManager().bindTexture(ResourceManager.rocket_mirv_tex);
 		ResourceManager.projectiles.renderPart("MissileMIRV");
 		GL11.glShadeModel(GL11.GL_FLAT);
+	};
+	
+	public static BiConsumer<EntityBulletBaseMK4, Float> RENDER_FLIEGERFAUST = (bullet, interp) -> {
+
+		GL11.glPushMatrix();
+		GL11.glScalef(0.25F * 4, 0.125F, 0.125F);
+		GL11.glRotated(90, 0, 0, 1);
+		GL11.glTranslated(0, 0.25, 0);
+		GL11.glShadeModel(GL11.GL_SMOOTH);
+		Minecraft.getMinecraft().getTextureManager().bindTexture(ResourceManager.grenade_tex);
+		ResourceManager.projectiles.renderPart("Grenade");
+		GL11.glShadeModel(GL11.GL_FLAT);
+		GL11.glPopMatrix();
+		
+		RenderArcFurnace.fullbright(true);
+		GL11.glPushMatrix();
+		GL11.glRotatef(bullet.prevRotationPitch + (bullet.rotationPitch - bullet.prevRotationPitch) * interp + 180, 0.0F, 0.0F, -1.0F);
+		GL11.glRotatef(bullet.prevRotationYaw + (bullet.rotationYaw - bullet.prevRotationYaw) * interp - 90.0F, 0.0F, -1.0F, 0.0F);
+		renderFlareSprite(bullet, interp, 1F, 0.875F, 0.25F, 0.375, 0.125F, 0.25F);
+		GL11.glPopMatrix();
+		RenderArcFurnace.fullbright(false);
 	};
 	
 	public static BiConsumer<EntityBulletBaseMK4, Float> RENDER_RPZB = (bullet, interp) -> {
@@ -437,22 +466,25 @@ public class LegoClient {
 	};
 
 	public static BiConsumer<EntityBulletBeamBase, Float> RENDER_LASER_RED = (bullet, interp) -> {
-		renderStandardLaser(bullet, interp, 0x80, 0x15, 0x15);
+		renderStandardLaser(bullet, interp, 0x80, 0x15, 0x15, 4, 0.025F);
 	};
 	public static BiConsumer<EntityBulletBeamBase, Float> RENDER_LASER_EMERALD = (bullet, interp) -> {
-		renderStandardLaser(bullet, interp, 0x15, 0x80, 0x15);
+		renderStandardLaser(bullet, interp, 0x15, 0x80, 0x15, 4, 0.025F);
 	};
 	public static BiConsumer<EntityBulletBeamBase, Float> RENDER_LASER_CYAN = (bullet, interp) -> {
-		renderStandardLaser(bullet, interp, 0x15, 0x15, 0x80);
+		renderStandardLaser(bullet, interp, 0x15, 0x15, 0x80, 4, 0.025F);
 	};
 	public static BiConsumer<EntityBulletBeamBase, Float> RENDER_LASER_PURPLE = (bullet, interp) -> {
-		renderStandardLaser(bullet, interp, 0x60, 0x15, 0x80);
+		renderStandardLaser(bullet, interp, 0x60, 0x15, 0x80, 4, 0.025F);
 	};
 	public static BiConsumer<EntityBulletBeamBase, Float> RENDER_LASER_WHITE = (bullet, interp) -> {
-		renderStandardLaser(bullet, interp, 0x15, 0x15, 0x15);
+		renderStandardLaser(bullet, interp, 0x15, 0x15, 0x15, 4, 0.025F);
+	};
+	public static BiConsumer<EntityBulletBeamBase, Float> RENDER_LASER_ORANGE = (bullet, interp) -> {
+		renderStandardLaser(bullet, interp, 0x20, 0x10, 0x00, 6, 0.05F);
 	};
 	
-	public static void renderStandardLaser(EntityBulletBeamBase bullet, float interp, int r, int g, int b) {
+	public static void renderStandardLaser(EntityBulletBeamBase bullet, float interp, int r, int g, int b, int layers, float thickness) {
 
 		RenderArcFurnace.fullbright(true);
 		GL11.glPushMatrix();
@@ -462,7 +494,7 @@ public class LegoClient {
 		double age = MathHelper.clamp_double(1D - ((double) bullet.ticksExisted - 2 + interp) / (double) bullet.getBulletConfig().expires, 0, 1);
 		GL11.glScaled(age / 2 + 0.5, 1, age / 2 + 0.5);
 		int colorInner = ((int)(r * age) << 16) | ((int)(g * age) << 8) | (int) (b * age);
-		BeamPronter.prontBeam(delta, EnumWaveType.RANDOM, EnumBeamType.SOLID, colorInner, colorInner, bullet.ticksExisted / 3, (int)(bullet.beamLength / 2 + 1), 0F, 4, 0.025F);
+		BeamPronter.prontBeam(delta, EnumWaveType.RANDOM, EnumBeamType.SOLID, colorInner, colorInner, bullet.ticksExisted / 3, (int)(bullet.beamLength / 2 + 1), 0F, layers, thickness);
 		GL11.glPopMatrix();
 		RenderArcFurnace.fullbright(false);
 	}

@@ -1112,11 +1112,31 @@ public class AssemblyMachineRecipes extends GenericRecipes<GenericRecipe> {
 						new ComparableStack(ModItems.part_generic, 16, EnumPartType.LDE),
 						new ComparableStack(ModItems.circuit, 3, EnumCircuitType.CONTROLLER_ADVANCED)));
 
+		this.register(new GenericRecipe("ass.asat").setup(1_200, 25_000).outputItems(new ItemStack(ModItems.satellite, 1, EnumSatType.ASAT.ordinal()))
+				.inputItems(new OreDictStack(BIGMT.shell(), 24),
+						new OreDictStack(PURG.billet(), 12),
+						new ComparableStack(ModItems.satellite, 1, EnumSatType.SCIENCE_SENSOR),
+						new ComparableStack(ModItems.part_generic, 16, EnumPartType.LDE),
+						new ComparableStack(ModItems.circuit, 5, EnumCircuitType.CONTROLLER_ADVANCED)));
+		this.register(new GenericRecipe("ass.asatmissile").setup(600, 25_000).outputItems(new ItemStack(ModItems.satellite, 1, EnumSatType.ASAT_AMMO.ordinal()))
+				.inputItems(new OreDictStack(WEAPONSTEEL.shell(), 12),
+						new ComparableStack(ModItems.rocket_fuel, 32),
+						new ComparableStack(ModItems.part_generic, 16, EnumPartType.ALCLAD),
+						new OreDictStack(ANY_HIGHEXPLOSIVE.ingot(), 32),
+						new ComparableStack(ModItems.circuit, 1, EnumCircuitType.CONTROLLER)));
+
 		this.register(new GenericRecipe("ass.satlink").setup(100, 1_000).outputItems(new ItemStack(ModBlocks.machine_satlink))
 				.inputItems(new ComparableStack(ModBlocks.steel_scaffold, 16),
 						new OreDictStack(AL.plate(), 16),
 						new ComparableStack(ModItems.magnetron, 3),
 						new ComparableStack(ModItems.circuit, 1, EnumCircuitType.CONTROLLER)));
+		this.register(new GenericRecipe("ass.trackingradar").setup(200, 2_500).outputItems(new ItemStack(ModBlocks.machine_tracking_radar))
+				.inputItems(new OreDictStack(ANY_CONCRETE.any(), 32),
+						new OreDictStack(ANY_RESISTANTALLOY.plateCast(), 8),
+						new OreDictStack(WEAPONSTEEL.mechanism(), 8),
+						new ComparableStack(ModItems.magnetron, 16),
+						new ComparableStack(ModItems.circuit, 3, EnumCircuitType.CONTROLLER),
+						new ComparableStack(ModItems.drive, 1, EnumDriveType.DISK_FLIGHTDATA_PROCESSED)));
 
 
 		/// BENT FORK ///

@@ -139,6 +139,7 @@ public class TileEntityOrbitalStation extends TileEntityMachineBase implements I
 	@Override
 	public void invalidate() {
 		super.invalidate();
+		this.moduleFluidPorts.destroy();
 
 		if(!worldObj.isRemote && station != null) {
 			if(!isCore()) station.removePort(this);
@@ -155,13 +156,13 @@ public class TileEntityOrbitalStation extends TileEntityMachineBase implements I
 	public PortDef[] getPorts() {
 		if(cachedPorts == null) {
 			cachedPorts = new PortDef[] {
-				PortDef.make(xCoord - 1, yCoord + 1, zCoord + 2, ForgeDirection.NORTH),
-				PortDef.make(xCoord + 0, yCoord + 1, zCoord + 2, ForgeDirection.NORTH),
-				PortDef.make(xCoord + 1, yCoord + 1, zCoord + 2, ForgeDirection.NORTH),
+				PortDef.make(xCoord - 1, yCoord + 1, zCoord + 2, ForgeDirection.SOUTH),
+				PortDef.make(xCoord + 0, yCoord + 1, zCoord + 2, ForgeDirection.SOUTH),
+				PortDef.make(xCoord + 1, yCoord + 1, zCoord + 2, ForgeDirection.SOUTH),
 	
-				PortDef.make(xCoord - 1, yCoord + 1, zCoord - 2, ForgeDirection.SOUTH),
-				PortDef.make(xCoord + 0, yCoord + 1, zCoord - 2, ForgeDirection.SOUTH),
-				PortDef.make(xCoord + 1, yCoord + 1, zCoord - 2, ForgeDirection.SOUTH),
+				PortDef.make(xCoord - 1, yCoord + 1, zCoord - 2, ForgeDirection.NORTH),
+				PortDef.make(xCoord + 0, yCoord + 1, zCoord - 2, ForgeDirection.NORTH),
+				PortDef.make(xCoord + 1, yCoord + 1, zCoord - 2, ForgeDirection.NORTH),
 	
 				PortDef.make(xCoord + 2, yCoord + 1, zCoord - 1, ForgeDirection.EAST),
 				PortDef.make(xCoord + 2, yCoord + 1, zCoord + 0, ForgeDirection.EAST),
@@ -433,5 +434,11 @@ public class TileEntityOrbitalStation extends TileEntityMachineBase implements I
 				return getCoordinates(context, args);
 		}
 		throw new NoSuchMethodException();
+  }
+  
+	@Override
+	public void onChunkUnload() {
+		super.onChunkUnload();
+		this.moduleFluidPorts.destroy();
 	}
 }
