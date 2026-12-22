@@ -1401,6 +1401,11 @@ public class ResourceManager {
 	public static final ResourceLocation jetpack_thruster_large = new ResourceLocation(RefStrings.MODID, "textures/models/jetpack/jetpack_thruster_large.png");
 	public static final ResourceLocation jetpack_stabilizer = new ResourceLocation(RefStrings.MODID, "textures/models/jetpack/jetpack_stabilizer.png");
 	public static final ResourceLocation jetpack_wings = new ResourceLocation(RefStrings.MODID, "textures/models/jetpack/jetpack_wings.png");
+	public static final ResourceLocation jetpack_lmg = new ResourceLocation(RefStrings.MODID, "textures/models/jetpack/jetpack_lmg.png");
+	public static final ResourceLocation jetpack_hmg = new ResourceLocation(RefStrings.MODID, "textures/models/jetpack/jetpack_hmg.png");
+	public static final ResourceLocation jetpack_laser = new ResourceLocation(RefStrings.MODID, "textures/models/jetpack/jetpack_laser.png");
+	public static final ResourceLocation jetpack_rocket = new ResourceLocation(RefStrings.MODID, "textures/models/jetpack/jetpack_rocket.png");
+	public static final ResourceLocation jetpack_bomb = new ResourceLocation(RefStrings.MODID, "textures/models/jetpack/jetpack_bomb.png");
 
 
 

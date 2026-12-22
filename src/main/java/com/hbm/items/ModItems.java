@@ -17,6 +17,7 @@ import com.hbm.items.ItemAmmoEnums.Ammo240Shell;
 import com.hbm.items.ItemAmmoEnums.AmmoFireExt;
 import com.hbm.items.ItemAmmoEnums.AmmoMisc;
 import com.hbm.items.ItemEnums.EnumAshType;
+import com.hbm.items.ItemEnums.EnumBacteriaType;
 import com.hbm.items.ItemEnums.EnumBriquetteType;
 import com.hbm.items.ItemEnums.EnumChunkType;
 import com.hbm.items.ItemEnums.EnumCokeType;
@@ -26,11 +27,9 @@ import com.hbm.items.ItemEnums.EnumPlantType;
 import com.hbm.items.ItemEnums.EnumSecretType;
 import com.hbm.items.ItemEnums.EnumTarType;
 import com.hbm.items.armor.*;
-import com.hbm.items.ItemEnums.EnumBacteriaType;
 import com.hbm.items.armor.jetpack.JetpackModular;
-import com.hbm.items.bomb.ItemFleija;
-import com.hbm.items.bomb.ItemN2;
-import com.hbm.items.bomb.ItemSolinium;
+import com.hbm.items.armor.jetpack.JetpackPart;
+import com.hbm.items.bomb.*;
 import com.hbm.items.food.*;
 import com.hbm.items.machine.*;
 import com.hbm.items.machine.ItemFELCrystal.EnumWavelengths;
@@ -1994,6 +1993,7 @@ public class ModItems {
 
 	public static Item jetpack_modular;
 	public static Item jetpack_part;
+	
 	public static Item jetpack_boost;
 	public static Item jetpack_break;
 	public static Item jetpack_fly;

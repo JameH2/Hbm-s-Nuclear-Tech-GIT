@@ -154,6 +154,7 @@ public class TileEntityMachineLPW2 extends TileEntityMachineBase implements IPro
 	@Override
 	public void invalidate() {
 		super.invalidate();
+		this.moduleFluidPorts.destroy();
 
 		if(hasRegistered) {
 			unregisterPropulsion();
@@ -169,6 +170,7 @@ public class TileEntityMachineLPW2 extends TileEntityMachineBase implements IPro
 	@Override
 	public void onChunkUnload() {
 		super.onChunkUnload();
+		this.moduleFluidPorts.destroy();
 
 		if(hasRegistered) {
 			unregisterPropulsion();

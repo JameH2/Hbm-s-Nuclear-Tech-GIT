@@ -130,6 +130,7 @@ public class TileEntityOrbitalStation extends TileEntityMachineBase implements I
 	@Override
 	public void invalidate() {
 		super.invalidate();
+		this.moduleFluidPorts.destroy();
 
 		if(!worldObj.isRemote && station != null) {
 			if(!isCore()) station.removePort(this);
@@ -370,4 +371,9 @@ public class TileEntityOrbitalStation extends TileEntityMachineBase implements I
 		return tanks;
 	}
 
+	@Override
+	public void onChunkUnload() {
+		super.onChunkUnload();
+		this.moduleFluidPorts.destroy();
+	}
 }

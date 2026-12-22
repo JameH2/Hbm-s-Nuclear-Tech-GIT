@@ -193,4 +193,15 @@ public class TileEntityMachineGasDock extends TileEntityMachineBase implements I
 		return "container.gasDock";
 	}
 
+	@Override
+	public void onChunkUnload() {
+		super.onChunkUnload();
+		this.moduleFluidPorts.destroy();
+	}
+
+	@Override
+	public void invalidate() {
+		super.invalidate();
+		this.moduleFluidPorts.destroy();
+	}
 }

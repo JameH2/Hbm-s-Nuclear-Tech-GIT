@@ -184,6 +184,8 @@ public class TileEntityMachineHTRNeo extends TileEntityCooledBase implements IPr
 	@Override
 	public void onChunkUnload() {
 		super.onChunkUnload();
+		this.moduleFluidPorts.destroy();
+		this.modulePowerPorts.destroy();
 
 		if(hasRegistered) {
 			unregisterPropulsion();
@@ -194,6 +196,8 @@ public class TileEntityMachineHTRNeo extends TileEntityCooledBase implements IPr
 	@Override
 	public void invalidate() {
 		super.invalidate();
+		this.moduleFluidPorts.destroy();
+		this.modulePowerPorts.destroy();
 
 		if(hasRegistered) {
 			unregisterPropulsion();

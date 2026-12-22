@@ -17,11 +17,12 @@ import net.minecraft.nbt.NBTTagCompound;
 public class TileEntityRadioTorchRelay extends TileEntityLoadedBase implements IControlReceiver {
 
 	public boolean forceUpdate = false;
+	public boolean concat = false;
 	public boolean polling = false;
 	public String channel = "";
 	public String expression = "";
 	public NBTTagCompound variables = new NBTTagCompound();
-	public double lastState = 0D;
+	public String lastState = "";
 
 	@Override
 	public void updateEntity() {
@@ -51,11 +52,11 @@ public class TileEntityRadioTorchRelay extends TileEntityLoadedBase implements I
 				if(sendUpdate) {
 					// expressions come from players, a malformed one must not crash the tick
 					try {
-						this.lastState = Calculator.evaluateExpression(this.generateExpression());
+						this.lastState = this.concat ? this.generateExpression() : "" + Calculator.evaluateExpression(this.generateExpression());
 					} catch(Exception ex) {
-						this.lastState = 0D;
+						this.lastState = "0";
 					}
-					RTTYSystem.broadcast(worldObj, channel, "" + this.lastState);
+					RTTYSystem.broadcast(worldObj, channel, this.lastState);
 				}
 			}
 			
@@ -68,17 +69,19 @@ public class TileEntityRadioTorchRelay extends TileEntityLoadedBase implements I
 	@Override
 	public void serialize(ByteBuf buf) {
 		buf.writeBoolean(polling);
+		buf.writeBoolean(concat);
 		BufferUtil.writeString(buf, channel);
 		BufferUtil.writeString(buf, expression);
-		buf.writeDouble(lastState);
+		BufferUtil.writeString(buf, lastState);
 	}
 
 	@Override
 	public void deserialize(ByteBuf buf) {
 		this.polling = buf.readBoolean();
+		this.concat = buf.readBoolean();
 		this.channel = BufferUtil.readString(buf);
 		this.expression = BufferUtil.readString(buf);
-		this.lastState = buf.readDouble();
+		this.lastState = BufferUtil.readString(buf);
 	}
 
 	@Override
@@ -86,9 +89,10 @@ public class TileEntityRadioTorchRelay extends TileEntityLoadedBase implements I
 		super.readFromNBT(nbt);
 		
 		this.polling = nbt.getBoolean("p");
+		this.concat = nbt.getBoolean("m");
 		this.channel = nbt.getString("c");
 		this.expression = nbt.getString("e");
-		this.lastState = nbt.getDouble("l");
+		this.lastState = nbt.getString("l");
 		
 		this.variables = nbt.getCompoundTag("v");
 	}
@@ -98,9 +102,10 @@ public class TileEntityRadioTorchRelay extends TileEntityLoadedBase implements I
 		super.writeToNBT(nbt);
 
 		nbt.setBoolean("p", polling);
+		nbt.setBoolean("m", concat);
 		nbt.setString("c", channel);
 		nbt.setString("e", expression);
-		nbt.setDouble("l", lastState);
+		nbt.setString("l", lastState);
 		
 		nbt.setTag("v", variables);
 	}
@@ -109,6 +114,13 @@ public class TileEntityRadioTorchRelay extends TileEntityLoadedBase implements I
 		if(this.channel.equals(channel)) return;
 
 		this.channel = channel;
+		this.forceUpdate = true;
+	}
+	
+	public void setConcat(boolean concat) {
+		if(this.concat == concat) return;
+
+		this.concat = concat;
 		this.forceUpdate = true;
 	}
 	
@@ -134,6 +146,7 @@ public class TileEntityRadioTorchRelay extends TileEntityLoadedBase implements I
 		if(data.hasKey("p")) this.polling = data.getBoolean("p");
 		if(data.hasKey("e")) this.setExpression(data.getString("e"));
 		if(data.hasKey("c")) this.setChannel(data.getString("c"));
+		if(data.hasKey("m")) this.setConcat(data.getBoolean("m"));
 		
 		this.markDirty();
 	}

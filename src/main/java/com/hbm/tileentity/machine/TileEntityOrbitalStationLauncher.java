@@ -379,4 +379,15 @@ public class TileEntityOrbitalStationLauncher extends TileEntityMachineBase impl
 		return 8;
 	}
 
+	@Override
+	public void onChunkUnload() {
+		super.onChunkUnload();
+		this.moduleFluidPorts.destroy();
+	}
+
+	@Override
+	public void invalidate() {
+		super.invalidate();
+		this.moduleFluidPorts.destroy();
+	}
 }

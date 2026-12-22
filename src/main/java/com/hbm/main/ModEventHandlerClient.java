@@ -41,8 +41,9 @@ import com.hbm.inventory.gui.LoadingScreenRendererNT;
 import com.hbm.items.ItemCustomLore;
 import com.hbm.items.ModItems;
 import com.hbm.items.armor.*;
-import com.hbm.items.armor.JetpackPart.EnumJetpackPart;
 import com.hbm.items.armor.jetpack.JetpackModular;
+import com.hbm.items.armor.jetpack.JetpackPart;
+import com.hbm.items.armor.jetpack.JetpackPart.EnumJetpackPart;
 import com.hbm.items.machine.ItemDepletedFuel;
 import com.hbm.items.machine.ItemFluidDuct;
 import com.hbm.items.machine.ItemRBMKPellet;
@@ -90,6 +91,7 @@ import cpw.mods.fml.common.eventhandler.Event.Result;
 import cpw.mods.fml.common.gameevent.TickEvent;
 import cpw.mods.fml.common.gameevent.TickEvent.ClientTickEvent;
 import cpw.mods.fml.common.gameevent.TickEvent.Phase;
+import cpw.mods.fml.common.gameevent.TickEvent.RenderTickEvent;
 import cpw.mods.fml.common.gameevent.TickEvent.WorldTickEvent;
 import cpw.mods.fml.relauncher.ReflectionHelper;
 import cpw.mods.fml.relauncher.Side;
@@ -153,6 +155,15 @@ public class ModEventHandlerClient {
 	public static long shakeTimestamp;
 	public static final int rainbowDuration = 15_000;
 	public static long rainbowTimestamp;
+
+	/** Honestly fucking passing down the interp 50 layers down the stacktrace this shit is getting ridiculous */
+	public static float globalInterp = 0F;
+	
+	@SubscribeEvent
+	public void setInterp(RenderTickEvent event) {
+		if(event.phase == event.phase.START)
+			globalInterp = event.renderTickTime;
+	}
 
 	@SubscribeEvent
 	public void onOverlayRender(RenderGameOverlayEvent.Pre event) {
@@ -315,94 +326,6 @@ public class ModEventHandlerClient {
 
 				GL11.glColor4f(1F, 1F, 1F, 1F);
 			}
-
-			/*List<String> text = new ArrayList();
-			text.add(I18nUtil.resolveKey("overlay.armor_mod.impact", ImpactWorldHandler.getImpactForClient(world)));
-			text.add(I18nUtil.resolveKey("overlay.armor_mod.dust", ImpactWorldHandler.getDustForClient(world)));
-			text.add(I18nUtil.resolveKey("overlay.armor_mod.fire", ImpactWorldHandler.getFireForClient(world)));
-			ILookOverlay.printGeneric(event, I18nUtil.resolveKey("gui.weapon.quality.debug"), 0xffff00, 0x4040000, text);*/
-
-			/*if(mop != null && mop.typeOfHit == mop.typeOfHit.BLOCK) {
-				ScaledResolution resolution = event.resolution;
-				GL11.glPushMatrix();
-				int pX = resolution.getScaledWidth() / 2 + 8;
-				int pZ = resolution.getScaledHeight() / 2;
-				mc.fontRenderer.drawString(I18nUtil.resolveKey("gui.armor_mod.meta", world.getBlockMetadata(mop.blockX, mop.blockY, mop.blockZ)), pX, pZ - 3, 0xffff00);
-				GL11.glDisable(GL11.GL_BLEND);
-				GL11.glColor3f(1F, 1F, 1F);
-				GL11.glPopMatrix();
-				Minecraft.getMinecraft().renderEngine.bindTexture(Gui.icons);
-			}*/
-
-			/*List<String> text = new ArrayList();
-			MovingObjectPosition pos = Library.rayTrace(player, 500, 1, false, true, false);
-
-			for(int i = 0; i < 2; i++) if(pos != null && pos.typeOfHit == pos.typeOfHit.BLOCK) {
-
-				float yaw = player.rotationYaw;
-
-				Vec3 next = Vec3.createVectorHelper(pos.hitVec.xCoord, pos.hitVec.yCoord, pos.hitVec.zCoord);
-				int it = 0;
-
-				BlockPos anchor = new BlockPos(pos.blockX, pos.blockY, pos.blockZ);
-
-				double distanceToCover = 4D * (i == 0 ? 1 : -1);
-
-				if(distanceToCover < 0) {
-					distanceToCover *= -1;
-					yaw += 180;
-				}
-
-				do {
-
-					it++;
-
-					if(it > 30) {
-						world.createExplosion(player, pos.hitVec.xCoord, pos.hitVec.yCoord, pos.hitVec.zCoord, 5F, false);
-						break;
-					}
-
-					int x = anchor.getX();
-					int y = anchor.getY();
-					int z = anchor.getZ();
-					Block block = world.getBlock(x, y, z);
-
-					Vec3 rot = Vec3.createVectorHelper(0, 0, 1);
-					rot.rotateAroundY((float) (-yaw * Math.PI / 180D));
-
-					if(block instanceof IRailNTM) {
-						IRailNTM rail = (IRailNTM) block;
-						RailContext info = new RailContext();
-
-						boolean flip = distanceToCover < 0;
-
-						if(it == 1) {
-							Vec3 snap = next = rail.getTravelLocation(world, x, y, z, next.xCoord, next.yCoord, next.zCoord, rot.xCoord, rot.yCoord, rot.zCoord, 0, info, new MoveContext(RailCheckType.CORE, 0));
-							if(i == 0) world.spawnParticle("reddust", snap.xCoord, snap.yCoord + 0.25, snap.zCoord, 0.1, 1, 0.1);
-						}
-
-						Vec3 prev = next;
-						next = rail.getTravelLocation(world, x, y, z, prev.xCoord, prev.yCoord, prev.zCoord, rot.xCoord, rot.yCoord, rot.zCoord, distanceToCover, info, new MoveContext(i == 0 ? RailCheckType.FRONT : RailCheckType.BACK, 0));
-						distanceToCover = info.overshoot;
-						anchor = info.pos;
-						if(i == 0) world.spawnParticle("reddust", next.xCoord, next.yCoord + 0.25, next.zCoord, 0, distanceToCover != 0 ? 0.5 : 0, 0);
-						else world.spawnParticle("reddust", next.xCoord, next.yCoord + 0.25, next.zCoord, 0, distanceToCover != 0 ? 0.5 : 0, 1);
-
-						double deltaX = next.xCoord - prev.xCoord;
-						double deltaZ = next.zCoord - prev.zCoord;
-						double radians = -Math.atan2(deltaX, deltaZ);
-						yaw = (float) MathHelper.wrapAngleTo180_double(radians * 180D / Math.PI + (flip ? 180 : 0));
-
-						text.add(it + ": " + yaw);
-
-					} else {
-						break;
-					}
-
-				} while(distanceToCover != 0);
-
-				ILookOverlay.printGeneric(event, I18nUtil.resolveKey("gui.weapon.quality.debug"), 0xffff00, 0x4040000, text);
-			}*/
 		}
 
 		/// HANLDE ANIMATION BUSES ///
@@ -455,7 +378,7 @@ public class ModEventHandlerClient {
 		ItemStack helmet = player.inventory.armorInventory[3];
 
 		if(helmet != null && helmet.getItem() instanceof ArmorFSB) {
-			((ArmorFSB)helmet.getItem()).handleOverlay(event, player);
+			((ArmorFSB) helmet.getItem()).handleOverlay(event, player);
 		}
 		if(!event.isCanceled() && event.type == ElementType.HOTBAR) {
 
@@ -463,6 +386,15 @@ public class ModEventHandlerClient {
 			if(props.getDashCount() > 0) {
 				RenderScreenOverlay.renderDashBar(event.resolution, Minecraft.getMinecraft().ingameGUI, props);
 
+			}
+		}
+		
+		/// HANDLE JETPACK HUD ///
+		if(event.type == ElementType.HOTBAR) {
+			ItemStack jetpack = JetpackPart.getWornJetpack(player);
+			
+			if(jetpack != null) {
+				RenderScreenOverlay.renderJetpackHUD(event.resolution, Minecraft.getMinecraft().ingameGUI, jetpack);
 			}
 		}
 	}
@@ -1573,6 +1505,7 @@ public class ModEventHandlerClient {
 			if(thermalSights) RenderOverhead.renderThermalSight(event.partialTicks);
 		}
 
+		RenderOverhead.renderJetpackCrosshairs(event.partialTicks);
 		RenderOverhead.renderActionPreview(event.partialTicks);
 	}
 

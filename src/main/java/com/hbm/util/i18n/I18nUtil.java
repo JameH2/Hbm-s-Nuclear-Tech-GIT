@@ -59,6 +59,8 @@ public class I18nUtil {
 		return current != null ? current : key;
 	}
 
+	public static final int STANDARD_AUTOBREAK = 225;
+	
 
 	/**
 	 * Simple wrapper for I18n, for consistency
