@@ -1,6 +1,6 @@
 package com.hbm.asm;
 
-import java.util.Collections;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 
@@ -17,6 +17,12 @@ public class HbmLateMixinLoader implements ILateMixinLoader {
 
 	@Override
 	public List<String> getMixins(Set<String> loadedMods) {
-		return loadedMods.contains("StorageDrawers") ? Collections.singletonList("MixinTileEntityDrawers") : Collections.emptyList();
+		List<String> mixins = new ArrayList<>();
+		if(loadedMods.contains("StorageDrawers")) mixins.add("MixinTileEntityDrawers");
+		if(loadedMods.contains("TConstruct")) {
+			mixins.add("MixinToolCore");
+			mixins.add("MixinDynamicToolPart");
+		}
+		return mixins;
 	}
 }

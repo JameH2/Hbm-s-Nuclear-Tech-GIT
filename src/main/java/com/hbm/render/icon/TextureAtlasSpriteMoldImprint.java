@@ -15,13 +15,13 @@ import net.minecraft.client.resources.IResourceManager;
 import net.minecraft.util.ResourceLocation;
 
 /**
- * Builds a mold icon at runtime by pressing the silhouette of another texture into the steel mold base.
+ * Builds a mold icon at runtime by pressing the silhouette of another texture into the blank brick mold.
  * Lets molds follow whatever shape a resource pack gives the original item.
  */
 @SideOnly(Side.CLIENT)
 public class TextureAtlasSpriteMoldImprint extends TextureAtlasSprite {
 
-	private static final ResourceLocation BASE = new ResourceLocation(RefStrings.MODID, "textures/items/mold_steel_base.png");
+	private static final ResourceLocation BASE = new ResourceLocation(RefStrings.MODID, "textures/items/mold_base.png");
 	private final ResourceLocation shape;
 
 	public TextureAtlasSpriteMoldImprint(String iconName, String shape) {
@@ -60,11 +60,11 @@ public class TextureAtlasSpriteMoldImprint extends TextureAtlasSprite {
 
 			for(int x = 0; x < w; x++) for(int y = 0; y < h; y++) {
 				int pix = base.getRGB(x, y);
+				// same shading as NTM's own molds: dark top and left walls, lit bottom and right walls
 				if(hole[x][y]) {
 					boolean shadow = !hole[x - 1][y] || !hole[x][y - 1];
 					boolean light = !hole[x + 1][y] || !hole[x][y + 1];
-					float mult = shadow ? 0.3F : light ? 0.85F : 0.5F;
-					pix = scale(pix, mult);
+					pix = shadow ? scale(pix, 0.22F) : light ? lighten(pix, 0.2F) : scale(pix, 0.55F);
 				}
 				out.setRGB(x, y, pix);
 			}
@@ -82,6 +82,14 @@ public class TextureAtlasSpriteMoldImprint extends TextureAtlasSprite {
 		try(InputStream stream = man.getResource(location).getInputStream()) {
 			return ImageIO.read(stream);
 		}
+	}
+
+	private static int lighten(int argb, float amount) {
+		int a = argb & 0xFF000000;
+		int r = (int) (((argb >> 16) & 0xFF) + (255 - ((argb >> 16) & 0xFF)) * amount);
+		int g = (int) (((argb >> 8) & 0xFF) + (255 - ((argb >> 8) & 0xFF)) * amount);
+		int b = (int) ((argb & 0xFF) + (255 - (argb & 0xFF)) * amount);
+		return a | (r << 16) | (g << 8) | b;
 	}
 
 	private static int scale(int argb, float mult) {

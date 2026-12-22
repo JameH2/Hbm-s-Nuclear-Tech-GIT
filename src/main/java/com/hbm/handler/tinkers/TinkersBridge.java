@@ -7,6 +7,7 @@ import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Map.Entry;
 import java.util.Set;
 
@@ -47,6 +48,7 @@ import net.minecraft.item.crafting.CraftingManager;
 import net.minecraft.item.crafting.FurnaceRecipes;
 import net.minecraft.item.crafting.IRecipe;
 import java.util.Iterator;
+import mantle.utils.ItemMetaWrapper;
 import tconstruct.util.config.PHConstruct;
 import tconstruct.world.TinkerWorld;
 import cpw.mods.fml.relauncher.Side;
@@ -112,6 +114,8 @@ public class TinkersBridge {
 		if(TinkersConfig.unifyMetals) unifyMetals();
 		if(refractory != null) registerRefractoryRecipes();
 		if(TinkersConfig.materialTraits) registerHazards();
+		expandWildcardMelting();
+		if(FMLCommonHandler.instance().getSide() == Side.CLIENT && !ownToolMats.isEmpty()) TinkersClient.addManualPages();
 		logSummary();
 	}
 
@@ -126,7 +130,7 @@ public class TinkersBridge {
 		int molds = 0;
 		for(com.hbm.items.machine.ItemMold.Mold mold : com.hbm.items.machine.ItemMold.molds) if(mold instanceof MoldTinkerPart) molds++;
 		MainRegistry.logger.info("[NTM x Tinkers] " + fluidByMat.size() + " metals (" + ownFluids.size() + " new fluids), " + ownToolMats.size() + " new tool materials, "
-				+ TinkersMaterials.ticIdByMat.size() + " castable in the foundry, " + molds + " part molds, " + casting + " casting and " + melting + " melting recipes, " + fuels + " smeltery fuels");
+				+ TinkersMaterials.ticIdByMat.size() + " castable in the foundry, " + molds + " part molds, " + casting + " casting and " + melting + " melting recipes, " + fuels + " smeltery fuels, " + wildcards + " wildcard melting entries made exact");
 	}
 
 	/* ==================== FLUIDS ==================== */
@@ -340,6 +344,42 @@ public class TinkersBridge {
 					single.stackSize = 1;
 					Smeltery.addMelting(type, single, tempDiff[i], amount);
 				}
+			}
+		}
+	}
+
+	private static int wildcards = 0;
+
+	/**
+	 * Melting by ore dictionary copies the dictionary's stacks, and NTM registers most ores with wildcard metadata. The smeltery
+	 * only finds exact metadata, so those ores never melted. Every wildcard entry gets copied to the real metadata values.
+	 */
+	private static void expandWildcardMelting() {
+		Map<ItemMetaWrapper, FluidStack> melting = Smeltery.getSmeltingList();
+		Map<ItemMetaWrapper, Integer> temperatures = Smeltery.getTemperatureList();
+		Map<ItemMetaWrapper, ItemStack> render = Smeltery.getRenderIndex();
+
+		for(Entry<ItemMetaWrapper, FluidStack> entry : new ArrayList<>(melting.entrySet())) {
+			ItemMetaWrapper key = entry.getKey();
+			if(key.item == null || key.meta == null || key.meta != OreDictionary.WILDCARD_VALUE) continue;
+			boolean block = Block.getBlockFromItem(key.item) != Blocks.air;
+			// items with subtypes have no fixed range of metadata to copy to
+			if(key.item.getHasSubtypes() && !block) continue;
+			int max = key.item.getHasSubtypes() ? 15 : 0;
+
+			for(int meta = 0; meta <= max; meta++) {
+				ItemMetaWrapper exact = new ItemMetaWrapper(key.item, meta);
+				if(melting.containsKey(exact)) continue;
+				melting.put(exact, entry.getValue().copy());
+				Integer temp = temperatures.get(key);
+				if(temp != null) temperatures.put(exact, temp);
+				ItemStack shown = render.get(key);
+				if(shown != null) {
+					shown = shown.copy();
+					if(shown.getItemDamage() == OreDictionary.WILDCARD_VALUE) shown.setItemDamage(meta);
+					render.put(exact, shown);
+				}
+				wildcards++;
 			}
 		}
 	}
@@ -602,7 +642,7 @@ public class TinkersBridge {
 		return hazards;
 	}
 
-	/** Schrabidium parts are just as radioactive as the ingots they were cast from */
+	/** Schrabidium parts are just as radioactive as the ingots they were cast from, finished tools aren't, like NTM's own */
 	private static void registerHazards() {
 
 		for(Entry<NTMMaterial, Integer> entry : TinkersMaterials.ticIdByMat.entrySet()) {

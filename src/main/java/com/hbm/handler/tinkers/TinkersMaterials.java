@@ -33,7 +33,7 @@ public class TinkersMaterials {
 
 	public static enum Trait {
 		NONE,
-		/** irradiates whoever holds it, hits irradiate the target */
+		/** hits irradiate the target */
 		RADIOACTIVE,
 		/** half of all durability loss is ignored */
 		STURDY,
@@ -48,7 +48,9 @@ public class TinkersMaterials {
 		/** block drops go straight to the inventory */
 		MAGNETIC,
 		/** extra knockback */
-		DENSE
+		DENSE,
+		/** a head of it never wears out, like NTM's own desh tools */
+		UNBREAKABLE
 	}
 
 	/*
@@ -139,7 +141,7 @@ public class TinkersMaterials {
 		add(MAT_TANTALIUM,		21,	4,		950,	1000,	3,	1.30F,	2,		0F,		Trait.NONE,				HEAT_DIESEL);
 		add(MAT_CDALLOY,		9,	4,		1300,	1150,	3,	1.50F,	2,		0F,		Trait.NONE,				HEAT_DIESEL);
 		add(MAT_TCALLOY,		8,	4,		1400,	1200,	3,	1.60F,	2,		0F,		Trait.STURDY,			HEAT_DIESEL);
-		add(MAT_DESH,			2,	5,		1500,	1400,	3,	1.60F,	2,		0F,		Trait.STURDY,			HEAT_DIESEL);
+		add(MAT_DESH,			2,	5,		1500,	1400,	3,	1.60F,	2,		0F,		Trait.UNBREAKABLE,		HEAT_DIESEL);
 		add(MAT_FERRO,			4,	5,		1250,	1100,	5,	1.20F,	2,		0F,		Trait.CRUSHING,			HEAT_DIESEL);
 		add(MAT_SATURN,			3,	5,		1700,	1500,	4,	1.70F,	2,		0F,		Trait.SELF_FORGING,		HEAT_DIESEL);
 		add(MAT_MAGTUNG,		16,	5,		1600,	950,	5,	1.50F,	2,		0F,		Trait.MAGNETIC,			HEAT_KEROSENE);
